@@ -4,6 +4,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         node: ['18', '20', '22']
         python: ['3.10', '3.12'] # 3.9 is EOL and no longer offered by setup-python on current runners
@@ -13,6 +14,6 @@ jobs:
         with: { node-version: '${{ matrix.node }}' }
       - uses: actions/setup-python@v5
         with: { python-version: '${{ matrix.python }}' }
-      - run: node --test test/
+      - run: node --test
       - run: python test/test_maptcha.py
       - run: node --check src/core.js && node --check src/widget.js && node --check examples/demo-server.js
