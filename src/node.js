@@ -35,8 +35,8 @@ export function createMaptchaHandler(captcha) {
     try {
       const body = await readBody(req);
       if (url.pathname.endsWith('/challenge')) {
-        const result = await captcha.issue({ ip: clientIp(req) });
-        if (!result.ok) return sendJson(res, 429, { ok: false, reason: result.reason });
+        const result = await captcha.issue({ ip: clientIp(req), type: body.type || 'math' });
+        if (!result.ok) return sendJson(res, result.reason === 'rate_limited' ? 429 : 400, { ok: false, reason: result.reason });
         const { ok, ...publicFields } = result;
         return sendJson(res, 200, { ok: true, ...publicFields });
       }

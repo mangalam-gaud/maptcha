@@ -2,6 +2,9 @@
 // The answer is never sent to the client. Only an HMAC of it is stored,
 // server-side, keyed by a random challenge id, for ttlMs, single-use.
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { generateChallenge, normalizeAnswer, CHALLENGE_TYPES } from './challenges.js';
+
+export { CHALLENGE_TYPES };
 
 export const DEFAULTS = {
   ttlMs: 5 * 60 * 1000,       // challenge lifetime
@@ -14,9 +17,8 @@ export const DEFAULTS = {
   verifyWindowMs: 60 * 1000,
 };
 
-function normalize(answer) {
-  return String(answer ?? '')
-    .trim().toLowerCase().replace(/[,\s]/g, '');
+function normalize(answer, type = 'math') {
+  return normalizeAnswer(type, answer);
 }
 
 function mac(secret, challengeId, normalizedAnswer) {
@@ -45,14 +47,7 @@ export function powValid(challengeId, salt, nonce, bits) {
   return remaining <= 0;
 }
 
-function makeQuestion(rng) {
-  const int = (min, max) => min + Math.floor(rng() * (max - min + 1));
-  const kind = int(0, 3);
-  if (kind === 0) { const a = int(3, 49), b = int(3, 49); return { question: `${a} + ${b} = ?`, answer: String(a + b) }; }
-  if (kind === 1) { const a = int(10, 99), b = int(2, a - 1); return { question: `${a} − ${b} = ?`, answer: String(a - b) }; }
-  if (kind === 2) { const a = int(3, 15), b = int(3, 12); return { question: `${a} × ${b} = ?`, answer: String(a * b) }; }
-  const b = int(3, 12), ans = int(3, 15); return { question: `${b * ans} ÷ ${b} = ?`, answer: String(ans) };
-}
+
 
 /** Fixed-window in-memory rate limiter. For multi-instance production use a shared store. */
 export function createRateLimiter({ limit, windowMs, now = () => Date.now() }) {
@@ -85,6 +80,7 @@ export function createMaptcha(options = {}) {
     bindIp = DEFAULTS.bindIp,
     now = () => Date.now(),
     rng = Math.random,
+    allowedTypes = CHALLENGE_TYPES,
   } = options;
   if (!store) throw new Error('maptcha: a store is required (see src/store-memory.js)');
   if (!secret || String(secret).length < 32) {
@@ -93,15 +89,17 @@ export function createMaptcha(options = {}) {
   const issueLimiter = createRateLimiter({ limit: options.issueLimit ?? DEFAULTS.issueLimit, windowMs: DEFAULTS.issueWindowMs, now });
   const verifyLimiter = createRateLimiter({ limit: options.verifyLimit ?? DEFAULTS.verifyLimit, windowMs: DEFAULTS.verifyWindowMs, now });
 
-  async function issue({ ip } = {}) {
+  async function issue({ ip, type = 'math' } = {}) {
+    if (!allowedTypes.includes(type)) return { ok: false, reason: 'type_not_allowed' };
     if (ip && !issueLimiter.check(`issue:${ip}`)) {
       return { ok: false, reason: 'rate_limited' };
     }
     const challengeId = randomBytes(16).toString('hex');
     const issuedAt = now();
-    const { question, answer } = makeQuestion(rng);
+    const generated = generateChallenge(type, rng);
     const record = {
-      answerMac: mac(secret, challengeId, normalize(answer)),
+      type: generated.type,
+      answerMac: mac(secret, challengeId, normalize(generated.answer, generated.type)),
       issuedAt,
       expiresAt: issuedAt + ttlMs,
       ipMac: bindIp ? ipHash(secret, ip) : null,
@@ -109,10 +107,12 @@ export function createMaptcha(options = {}) {
       powBits,
     };
     await store.set(challengeId, record);
+    const { answer, ...publicFields } = generated; // answer never leaves the server
     return {
       ok: true,
       challengeId,
-      question,
+      ...publicFields,
+      question: generated.prompt,
       issuedAt,
       expiresAt: record.expiresAt,
       pow: record.powSalt ? { salt: record.powSalt, bits: powBits } : null,
@@ -134,7 +134,7 @@ export function createMaptcha(options = {}) {
         return { ok: false, reason: 'pow_failed' };
       }
     }
-    const given = Buffer.from(mac(secret, challengeId, normalize(answer)), 'hex');
+    const given = Buffer.from(mac(secret, challengeId, normalize(answer, record.type || 'math')), 'hex');
     const stored = Buffer.from(record.answerMac, 'hex');
     if (given.length !== stored.length || !timingSafeEqual(given, stored)) {
       return { ok: false, reason: 'wrong_answer' };

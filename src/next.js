@@ -19,8 +19,9 @@ function clientIp(req) {
 const NO_STORE = { 'cache-control': 'no-store' };
 
 export async function maptchaChallenge(captcha, req) {
-  const result = await captcha.issue({ ip: clientIp(req) });
-  if (!result.ok) return Response.json(result, { status: 429, headers: NO_STORE });
+  const body = await (req.clone ? req.clone() : req).json().catch(() => ({}));
+  const result = await captcha.issue({ ip: clientIp(req), type: body?.type || 'math' });
+  if (!result.ok) return Response.json(result, { status: result.reason === 'rate_limited' ? 429 : 400, headers: NO_STORE });
   const { ok, ...fields } = result;
   return Response.json({ ok: true, ...fields }, { headers: NO_STORE });
 }

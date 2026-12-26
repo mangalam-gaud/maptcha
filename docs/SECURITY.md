@@ -14,6 +14,17 @@
 | Timing attacks on the compare | `timingSafeEqual` / `hmac.compare_digest` |
 | Weak/missing secret | Construction throws if `MAPTCHA_SECRET` < 32 chars (fail closed) |
 
+## Per-type notes
+
+- `code`: glyphs are rendered as SVG `<rect>` pixels from a bitmap font plus
+  noise lines/dots — the answer never appears as DOM text. Still OCR-able;
+  treat as stronger friction, not a wall. Always offer a `math` fallback
+  (screen-reader/low-vision users cannot read the image).
+- `word` / `sequence`: semantic/pattern tasks — trivial for LLM bots.
+- `shapes`: needs vision over inline SVG tiles; vision models can solve it.
+- Restrict `allowedTypes` per surface so an attacker cannot downgrade an
+  auth endpoint to the weakest type.
+
 ## Threats it does **not** solve — be honest with users
 
 - **LLM-driven bots can solve math questions.** Any text/mathematical CAPTCHA is

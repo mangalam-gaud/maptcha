@@ -11,6 +11,11 @@ browser never receives it.
 
 ## What to do when asked to add a captcha
 
+0. **Ask the user first** — stack, captcha type, proof-of-work, IP binding,
+   single/multi-instance (see `PROMPT.md`; or run `node scripts/ask.js`).
+   Never silently pick: the type choice is the user's. Types (`docs/CAPTCHA-TYPES.md`):
+   `math` | `sequence` | `code` (noisy SVG image) | `word` (pick the word) |
+   `shapes` (3×3 image grid). Restrict issuance with `allowedTypes`.
 1. **Read `docs/SECURITY.md` first.** Do not skip the checklist.
 2. Pick the stack already in the project — do not add a framework:
    - Node/Express → copy `src/core.js`, `src/store-memory.js`, `src/express.js`
@@ -21,8 +26,8 @@ browser never receives it.
    client code, never in git. See `.env.example`.
 4. Mount `POST /api/maptcha/challenge` and `POST /api/maptcha/verify`
    (or call `issue()`/`verify()` from your own routes).
-5. Add the widget (`src/widget.js` + `src/widget.css`) or the no-JS form
-   snippet (`templates/form.html`) to the form.
+5. Add the widget (`src/widget.js` + `src/widget.css`, set `data-type` to the
+   chosen type) or the no-JS form snippet (`templates/form.html`) to the form.
 6. On the protected route, verify **on the server before any other logic**:
    failed verification → reject. Verify exactly once (challenges are
    single-use; a replay must fail).

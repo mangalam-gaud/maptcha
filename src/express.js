@@ -8,8 +8,8 @@ export function maptchaRoutes(captcha, { trustProxyIp = false } = {}) {
 
     r.post('/challenge', async (req, res) => {
       res.set('cache-control', 'no-store');
-      const result = await captcha.issue({ ip: clientIp(req, trustProxyIp) });
-      if (!result.ok) return res.status(429).json({ ok: false, reason: result.reason });
+      const result = await captcha.issue({ ip: clientIp(req, trustProxyIp), type: req.body?.type || 'math' });
+      if (!result.ok) return res.status(result.reason === 'rate_limited' ? 429 : 400).json({ ok: false, reason: result.reason });
       res.json({
         ok: true,
         challengeId: result.challengeId,

@@ -11,14 +11,19 @@ app.use(express.json());
 app.use('/api/maptcha', maptchaRoutes(captcha));
 app.use('/static', express.static(new URL('../src', import.meta.url).pathname));
 
-app.get('/', (req, res) => res.type('html').send(`<!doctype html>
+const TYPES = ['math', 'sequence', 'code', 'word', 'shapes'];
+app.get('/', (req, res) => {
+  const type = TYPES.includes(req.query.type) ? req.query.type : 'math';
+  res.type('html').send(`<!doctype html>
 <link rel="stylesheet" href="/static/widget.css">
+<p>Try a type: ${TYPES.map((t) => `<a href="/?type=${t}">${t}</a>`).join(' · ')}</p>
 <form method="post" action="/signup">
   <input name="email" type="email" required placeholder="you@example.com">
-  <div data-maptcha data-endpoint="/api/maptcha"></div>
+  <div data-maptcha data-type="${type}" data-endpoint="/api/maptcha"></div>
   <button>Sign up</button>
 </form>
-<script type="module" src="/static/widget.js"></script>`));
+<script type="module" src="/static/widget.js"></script>`);
+});
 
 app.post('/signup', requireMaptcha(captcha), (req, res) => {
   res.json({ ok: true, email: req.body.email });

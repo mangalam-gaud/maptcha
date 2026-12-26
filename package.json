@@ -10,7 +10,9 @@
     "./express": "./src/express.js",
     "./node": "./src/node.js",
     "./next": "./src/next.js",
-    "./widget": "./src/widget.js"
+    "./widget": "./src/widget.js",
+    "./challenges": "./src/challenges.js",
+    "./font": "./src/font.js"
   },
   "scripts": {
     "test": "node --test test/"
@@ -24,7 +26,10 @@
     "templates",
     "examples",
     "docs",
+    "assets",
+    "scripts",
     "SKILL.md",
+    "PROMPT.md",
     "README.md"
   ]
 }

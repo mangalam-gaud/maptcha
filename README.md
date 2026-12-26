@@ -22,6 +22,10 @@ git clone https://github.com/<you>/maptcha-skill.git
 cp -r maptcha-skill <your-skills-dir>/maptcha
 ```
 
+## Captcha types
+
+Five types, same secure core — **`math` · `sequence` · `code`** (noisy SVG image, answer only as pixels) **· `word`** (pick the word matching a clue) **· `shapes`** (select all matching tiles in an image grid). Full comparison: [`docs/CAPTCHA-TYPES.md`](docs/CAPTCHA-TYPES.md). Not sure which? Run the setup prompt: `node scripts/ask.js` — it asks your stack, type, proof-of-work and IP-binding choices and prints the config. **Runtime dependencies: none** (Node ≥18 / Python ≥3.9 stdlib only — see [`docs/DEPENDENCIES.md`](docs/DEPENDENCIES.md)).
+
 ## Quick start (Node)
 
 ```bash

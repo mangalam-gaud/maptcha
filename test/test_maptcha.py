@@ -14,8 +14,9 @@ class FixedRng:
 
 def make(**kw):
     t = [1000.0]
+    kw.setdefault("rng", FixedRng())
     captcha = Maptcha(secret=SECRET, store=MemoryStore(), min_fill_s=0,
-                      rng=FixedRng(), clock=lambda: t[0], **kw)
+                      clock=lambda: t[0], **kw)
     return captcha, t
 
 
@@ -45,8 +46,56 @@ def test_wrong_answer_and_expiry():
     assert captcha.verify(ch2["challenge_id"], "6", ip="1.2.3.4")["reason"] == "expired"
 
 
+class SeededRng:
+    """random.Random wrapper with randint/choice/sample/shuffle/random API."""
+    def __init__(self, seed):
+        import random as _r
+        self._r = _r.Random(seed)
+
+    def randint(self, a, b):
+        return self._r.randint(a, b)
+
+    def choice(self, seq):
+        return self._r.choice(seq)
+
+    def sample(self, seq, k):
+        return self._r.sample(seq, k)
+
+    def shuffle(self, seq):
+        self._r.shuffle(seq)
+
+    def random(self):
+        return self._r.random()
+
+
+def test_all_types_generate_and_roundtrip():
+    from maptcha import generate_challenge, CHALLENGE_TYPES
+    assert CHALLENGE_TYPES == ["math", "sequence", "code", "word", "shapes"]
+    for ctype in CHALLENGE_TYPES:
+        g = generate_challenge(ctype, SeededRng(99))
+        assert g["answer"], ctype
+        if ctype == "code":
+            assert "<svg" in g["svg"] and f">{g['answer']}<" not in g["svg"]
+        if ctype == "word":
+            assert g["answer"] in g["options"]
+        if ctype == "shapes":
+            assert len(g["tiles"]) == 9
+        # round-trip through a fresh instance seeded identically
+        captcha, _ = make(rng=SeededRng(99))
+        issued = captcha.issue(ip="2.2.2.2", ctype=ctype)
+        assert issued["ok"] and issued["type"] == ctype and "answer" not in issued, (ctype, issued)
+        assert captcha.verify(issued["challenge_id"], g["answer"], ip="2.2.2.2") == {"ok": True}, ctype
+
+
+def test_allowed_types():
+    captcha, _ = make(allowed_types=["math"])
+    assert captcha.issue(ip="1.1.1.1", ctype="code") == {"ok": False, "reason": "type_not_allowed"}
+
+
 if __name__ == "__main__":
     test_short_secret_rejected()
     test_issue_verify_and_replay()
     test_wrong_answer_and_expiry()
+    test_all_types_generate_and_roundtrip()
+    test_allowed_types()
     print("python maptcha tests passed")

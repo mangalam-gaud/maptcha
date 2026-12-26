@@ -4,10 +4,14 @@ All endpoints are same-origin `POST`. Responses are JSON with `Cache-Control: no
 
 ## `POST /api/maptcha/challenge`
 
-Request: empty body (or `{}`).
+Request: `{ "type": "math" }` — type ∈ `math | sequence | code | word | shapes`
+(default `math`; server may restrict via `allowedTypes` → `400 type_not_allowed`).
+Per-type public fields besides the common ones below: `code` adds `svg` (image),
+`word` adds `options` (shuffled words), `shapes` adds `tiles` (9 `{svg}` tiles).
+The widget renders each type automatically (`data-type` on the container).
 
 ```json
-{ "ok": true,
+{ "ok": true, "type": "math",
   "challengeId": "9f2c…(32 hex chars)",
   "question": "17 + 25 = ?",
   "issuedAt": 1730000000000,

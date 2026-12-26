@@ -1,8 +1,13 @@
 .maptcha { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-.maptcha-label { font-weight: 600; }
-.maptcha input[data-a] { width: 6rem; padding: .4rem .5rem; font: inherit; }
+.maptcha-prompt { font-weight: 600; flex-basis: 100%; margin: 0; }
+.maptcha-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.maptcha [data-text] { padding: .4rem .5rem; font: inherit; min-width: 8rem; }
 .maptcha [data-refresh] { font: inherit; background: none; border: 1px solid currentColor; border-radius: .375rem; padding: .35rem .6rem; cursor: pointer; }
-.maptcha [data-refresh]:focus-visible, .maptcha input[data-a]:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.maptcha :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .maptcha [data-error] { color: #b3261e; flex-basis: 100%; margin: 0; }
+.maptcha-chip { border: 1px solid currentColor; border-radius: 999px; padding: .3rem .7rem; cursor: pointer; margin-right: .4rem; display: inline-block; }
+.maptcha-grid { display: grid; grid-template-columns: repeat(3, 64px); gap: .4rem; }
+.maptcha-grid [data-tile] { background: #f8fafc; border: 2px solid #cbd5e1; border-radius: .5rem; padding: .3rem; cursor: pointer; }
+.maptcha-grid [data-tile].is-selected { border-color: #1d4ed8; background: #eff6ff; }
 .maptcha-honeypot { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .maptcha * { transition: none; } }

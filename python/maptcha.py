@@ -16,8 +16,65 @@ import threading
 import time
 
 
-def _normalize(answer) -> str:
-    return "".join(str(answer or "").strip().lower().split()).replace(",", "")
+CHALLENGE_TYPES = ["math", "sequence", "code", "word", "shapes"]
+
+
+def _normalize(answer, ctype="math") -> str:
+    raw = str(answer or "")
+    if ctype == "code":
+        return "".join(raw.split()).upper()
+    if ctype == "shapes":
+        nums = sorted({int(p) for p in raw.split(",") if p.strip().lstrip("-").isdigit()})
+        return ",".join(str(n) for n in nums)
+    return "".join(raw.strip().lower().split()).replace(",", "")
+
+
+# 5x7 bitmap font, unambiguous charset (no 0/O, 1/I) — mirrors src/font.js.
+_FONT = {
+    'A': '01110/10001/10001/11111/10001/10001/10001', 'B': '11110/10001/10001/11110/10001/10001/11110',
+    'C': '01110/10001/10000/10000/10000/10001/01110', 'D': '11100/10010/10001/10001/10001/10010/11100',
+    'E': '11111/10000/10000/11110/10000/10000/11111', 'F': '11111/10000/10000/11110/10000/10000/10000',
+    'G': '01110/10001/10000/10111/10001/10001/01111', 'H': '10001/10001/11111/10001/10001/10001/10001',
+    'J': '00111/00010/00010/00010/00010/10010/01100', 'K': '10001/10010/10100/11000/10100/10010/10001',
+    'L': '10000/10000/10000/10000/10000/10000/11111', 'M': '10001/11011/10101/10101/10001/10001/10001',
+    'N': '10001/11001/10101/10011/10001/10001/10001', 'P': '11110/10001/10001/11110/10000/10000/10000',
+    'Q': '01110/10001/10001/10001/10101/10010/01101', 'R': '11110/10001/10001/11110/10100/10010/10001',
+    'S': '01111/10000/10000/01110/00001/00001/11110', 'T': '11111/00100/00100/00100/00100/00100/00100',
+    'U': '10001/10001/10001/10001/10001/10001/01110', 'V': '10001/10001/10001/10001/10001/01010/00100',
+    'W': '10001/10001/10001/10101/10101/10101/01010', 'X': '10001/01010/00100/00100/00100/01010/10001',
+    'Y': '10001/10001/01010/00100/00100/00100/00100', 'Z': '11111/00001/00010/00100/01000/10000/11111',
+    '2': '01110/10001/00001/00010/00100/01000/11111', '3': '11111/00010/00100/00010/00001/10001/01110',
+    '4': '00010/00110/01010/10010/11111/00010/00010', '5': '11111/10000/11110/00001/00001/10001/01110',
+    '6': '00110/01000/10000/11110/10001/10001/01110', '7': '11111/00001/00010/00100/01000/01000/01000',
+    '8': '01110/10001/10001/01110/10001/10001/01110', '9': '01110/10001/10001/01111/00001/00001/01110',
+}
+CODE_CHARSET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+_COLORS = ['#1f2937', '#7f1d1d', '#14532d', '#1e3a8a', '#713f12']
+
+
+def render_code_svg(code, rng):
+    scale, gap, pad = 6, 10, 16
+    cell_w, cell_h = 5 * scale, 7 * scale
+    width = pad * 2 + len(code) * cell_w + (len(code) - 1) * gap
+    height = pad * 2 + cell_h
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+           f'viewBox="0 0 {width} {height}" role="img" aria-label="Security code image">',
+           f'<rect width="{width}" height="{height}" fill="#f1f5f9"/>']
+    for _ in range(5):
+        out.append(f'<line x1="0" y1="{rng.randint(0, height)}" x2="{width}" y2="{rng.randint(0, height)}" stroke="#94a3b8" stroke-width="1.5" opacity="0.7"/>')
+    for i, ch in enumerate(code):
+        x0 = pad + i * (cell_w + gap)
+        y0 = pad + rng.randint(-4, 4)
+        rot = rng.randint(-8, 8)
+        out.append(f'<g transform="rotate({rot} {x0 + cell_w // 2} {y0 + cell_h // 2})" fill="{rng.choice(_COLORS)}">')
+        for y, row in enumerate(_FONT[ch].split('/')):
+            for x, bit in enumerate(row):
+                if bit == '1':
+                    out.append(f'<rect x="{x0 + x * scale}" y="{y0 + y * scale}" width="{scale - 1}" height="{scale - 1}"/>')
+        out.append('</g>')
+    for _ in range(40):
+        out.append(f'<circle cx="{rng.randint(0, width)}" cy="{rng.randint(0, height)}" r="1.5" fill="#64748b" opacity="0.6"/>')
+    return "".join(out) + '</svg>'
 
 
 def _mac(secret: str, challenge_id: str, normalized: str) -> str:
@@ -39,20 +96,89 @@ def pow_matches(challenge_id: str, salt: str, nonce, bits: int) -> bool:
     return remaining <= 0
 
 
-def _make_question(rng: random.Random):
+def _gen_math(rng):
     kind = rng.randint(0, 3)
     if kind == 0:
         a, b = rng.randint(3, 49), rng.randint(3, 49)
-        return f"{a} + {b} = ?", str(a + b)
+        return {"prompt": f"{a} + {b} = ?", "answer": str(a + b)}
     if kind == 1:
-        a, b = rng.randint(10, 99), 0
-        b = rng.randint(2, a - 1)
-        return f"{a} \u2212 {b} = ?", str(a - b)
+        a = rng.randint(10, 99); b = rng.randint(2, a - 1)
+        return {"prompt": f"{a} \u2212 {b} = ?", "answer": str(a - b)}
     if kind == 2:
         a, b = rng.randint(3, 15), rng.randint(3, 12)
-        return f"{a} \u00d7 {b} = ?", str(a * b)
+        return {"prompt": f"{a} \u00d7 {b} = ?", "answer": str(a * b)}
     b, ans = rng.randint(3, 12), rng.randint(3, 15)
-    return f"{b * ans} \u00f7 {b} = ?", str(ans)
+    return {"prompt": f"{b * ans} \u00f7 {b} = ?", "answer": str(ans)}
+
+
+def _gen_sequence(rng):
+    if rng.random() < 0.65:
+        start, step = rng.randint(1, 20), rng.randint(2, 9)
+        seq = [start + i * step for i in range(4)]
+        return {"prompt": f"{', '.join(map(str, seq))}, ?", "answer": str(start + 4 * step)}
+    start, factor = rng.randint(1, 5), rng.choice([2, 3])
+    seq = [start * factor ** i for i in range(4)]
+    return {"prompt": f"{', '.join(map(str, seq))}, ?", "answer": str(start * factor ** 4)}
+
+
+def _gen_code(rng):
+    code = "".join(rng.choice(CODE_CHARSET) for _ in range(5))
+    return {"prompt": "Type the characters shown in the image", "answer": code, "svg": render_code_svg(code, rng)}
+
+
+WORD_SETS = [
+    {"clue": "A fruit often said to keep the doctor away", "answer": "APPLE", "options": ["APPLE", "BANANA", "ORANGE", "GRAPE", "PEACH", "PLUM"]},
+    {"clue": "The planet closest to the Sun", "answer": "MERCURY", "options": ["MERCURY", "VENUS", "MARS", "JUPITER", "SATURN", "NEPTUNE"]},
+    {"clue": "A vehicle with two wheels and pedals", "answer": "BICYCLE", "options": ["BICYCLE", "TRICYCLE", "MOTORBIKE", "SCOOTER", "TRACTOR", "TRAIN"]},
+    {"clue": "The chemical symbol for gold", "answer": "AU", "options": ["AU", "AG", "FE", "CU", "ZN", "PB"]},
+    {"clue": "A large flightless bird that swims", "answer": "PENGUIN", "options": ["PENGUIN", "OSTRICH", "EAGLE", "SEAGULL", "OWL", "DUCK"]},
+    {"clue": "The currency of Japan", "answer": "YEN", "options": ["YEN", "WON", "YUAN", "RUPEE", "FRANC", "PESO"]},
+    {"clue": "A shape with three sides", "answer": "TRIANGLE", "options": ["TRIANGLE", "SQUARE", "PENTAGON", "HEXAGON", "OVAL", "CIRCLE"]},
+    {"clue": "Water in its solid form", "answer": "ICE", "options": ["ICE", "STEAM", "SNOW", "HAIL", "FROST", "MIST"]},
+]
+
+
+def _gen_word(rng):
+    s = rng.choice(WORD_SETS)
+    opts = list(s["options"]); rng.shuffle(opts)
+    return {"prompt": s["clue"], "answer": s["answer"], "options": opts}
+
+
+SHAPES = ["circle", "square", "triangle", "star", "heart", "diamond"]
+_SHAPE_COLORS = ['#b91c1c', '#1d4ed8', '#15803d', '#b45309', '#6d28d9', '#0f766e']
+_PATHS = {
+    "circle": '<circle cx="32" cy="32" r="22"/>',
+    "square": '<rect x="12" y="12" width="40" height="40" rx="4"/>',
+    "triangle": '<path d="M32 8 L58 54 L6 54 Z"/>',
+    "star": '<path d="M32 6 L39 24 L58 24 L42 36 L48 55 L32 43 L16 55 L22 36 L6 24 L25 24 Z"/>',
+    "heart": '<path d="M32 54 C10 36 6 22 16 13 C24 6 32 12 32 20 C32 12 40 6 48 13 C58 22 54 36 32 54 Z"/>',
+    "diamond": '<path d="M32 6 L56 32 L32 58 L8 32 Z"/>',
+}
+
+
+def shape_svg(name, color):
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="56" height="56" fill="{color}" aria-hidden="true">{_PATHS[name]}</svg>'
+
+
+def _gen_shapes(rng):
+    target = rng.choice(SHAPES)
+    others = [s for s in SHAPES if s != target]
+    tiles = [{"shape": rng.choice(others), "target": False} for _ in range(9)]
+    spots = rng.sample(range(9), rng.randint(2, 4))
+    for i in spots:
+        tiles[i] = {"shape": target, "target": True}
+    answer = ",".join(str(i) for i, t in enumerate(tiles) if t["target"])
+    return {"prompt": f"Select all {target}s", "answer": answer,
+            "tiles": [{"svg": shape_svg(t["shape"], rng.choice(_SHAPE_COLORS))} for t in tiles]}
+
+
+_GENERATORS = {"math": _gen_math, "sequence": _gen_sequence, "code": _gen_code, "word": _gen_word, "shapes": _gen_shapes}
+
+
+def generate_challenge(ctype="math", rng=None):
+    rng = rng or random.SystemRandom()
+    gen = _GENERATORS.get(ctype, _gen_math)
+    return {"type": ctype if ctype in _GENERATORS else "math", **gen(rng)}
 
 
 class MemoryStore:
@@ -94,7 +220,7 @@ class _RateLimiter:
 class Maptcha:
     def __init__(self, secret=None, store=None, ttl_s=300, min_fill_s=2.0,
                  pow_bits=0, bind_ip=False, issue_limit=20, verify_limit=30,
-                 window_s=60, rng=None, clock=time.time):
+                 window_s=60, rng=None, clock=time.time, allowed_types=None):
         self.secret = secret if secret is not None else os.environ.get("MAPTCHA_SECRET", "")
         if len(self.secret) < 32:
             raise ValueError("MAPTCHA_SECRET must be set and at least 32 characters")
@@ -102,6 +228,7 @@ class Maptcha:
             raise ValueError("a store is required (see MemoryStore in this module)")
         self.store, self.ttl_s, self.min_fill_s = store, ttl_s, min_fill_s
         self.pow_bits, self.bind_ip = pow_bits, bind_ip
+        self.allowed_types = allowed_types or CHALLENGE_TYPES
         self._clock = clock
         self._rng = rng or random.SystemRandom()
         self._issue_lim = _RateLimiter(issue_limit, window_s)
@@ -110,15 +237,19 @@ class Maptcha:
     def _ip_mac(self, ip) -> str:
         return hmac.new(self.secret.encode(), f"ip:{ip or ''}".encode(), hashlib.sha256).hexdigest()
 
-    def issue(self, ip=None):
+    def issue(self, ip=None, ctype="math"):
+        if ctype not in self.allowed_types:
+            return {"ok": False, "reason": "type_not_allowed"}
         if ip and not self._issue_lim.check(f"issue:{ip}"):
             return {"ok": False, "reason": "rate_limited"}
         cid = secrets.token_hex(16)
         now = self._clock()
-        question, answer = _make_question(self._rng)
+        generated = generate_challenge(ctype, self._rng)
+        answer = generated.pop("answer")  # never leaves the server
         pow_salt = secrets.token_hex(8) if self.pow_bits > 0 else None
         record = {
-            "answer_mac": _mac(self.secret, cid, _normalize(answer)),
+            "type": generated["type"],
+            "answer_mac": _mac(self.secret, cid, _normalize(answer, generated["type"])),
             "issued_at": now,
             "expires_at": now + self.ttl_s,
             "ip_mac": self._ip_mac(ip) if self.bind_ip else None,
@@ -127,7 +258,8 @@ class Maptcha:
         }
         self.store.set(cid, record)
         return {
-            "ok": True, "challenge_id": cid, "question": question,
+            "ok": True, "challenge_id": cid, **generated,
+            "question": generated["prompt"],
             "issued_at": now, "expires_at": record["expires_at"],
             "pow": {"salt": pow_salt, "bits": self.pow_bits} if pow_salt else None,
         }
@@ -151,7 +283,7 @@ class Maptcha:
             challenge_id, record["pow_salt"], str(pow_nonce), record["pow_bits"]
         ):
             return {"ok": False, "reason": "pow_failed"}
-        given = _mac(self.secret, challenge_id, _normalize(answer))
+        given = _mac(self.secret, challenge_id, _normalize(answer, record.get("type", "math")))
         if not hmac.compare_digest(given, record["answer_mac"]):
             return {"ok": False, "reason": "wrong_answer"}
         return {"ok": True}
