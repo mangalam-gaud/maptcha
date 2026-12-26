@@ -1,0 +1,11 @@
+---
+description: Install Maptcha (self-hosted captcha) when the user asks for a captcha
+alwaysApply: false
+---
+
+When the user asks to add a captcha, follow `SKILL.md` at this repo's root:
+ask stack + captcha type (`math | sequence | code | word | shapes`) +
+proof-of-work + IP binding first (`PROMPT.md`), read `docs/SECURITY.md`,
+copy the stack's adapter from `src/` or `python/maptcha.py`, add
+`src/widget.js`, verify server-side before any other logic, and keep
+`MAPTCHA_SECRET` (≥32 chars) in the environment only.
