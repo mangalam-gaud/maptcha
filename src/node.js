@@ -10,20 +10,35 @@ function sendJson(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-// Minimal multipart parser for text fields (what browsers send for FormData
-// without file uploads). File parts are ignored by design: maptcha fields are text.
-function parseMultipart(raw, contentType) {
+// Buffer-based multipart parser for text fields (what browsers send for
+// FormData without file uploads). File parts are ignored by design: maptcha
+// fields are text. Splitting on the boundary *bytes* keeps values intact
+// except for the single framing CRLF that precedes each boundary.
+function parseMultipart(buf, contentType) {
   const match = /boundary=(?:"([^"]+)"|([^;]+))/.exec(contentType);
   if (!match) return {};
-  const boundary = `--${match[1] || match[2]}`;
+  const boundary = Buffer.from(`--${(match[1] || match[2]).trim()}`);
   const fields = {};
-  for (const part of raw.split(boundary)) {
-    const nameMatch = /name="([^"]+)"/.exec(part);
+  const parts = [];
+  let start = 0;
+  for (;;) {
+    const idx = buf.indexOf(boundary, start);
+    if (idx === -1) break;
+    parts.push(buf.subarray(start, idx));
+    start = idx + boundary.length;
+  }
+  for (const part of parts) {
+    const headerEnd = part.indexOf('\r\n\r\n');
+    if (headerEnd === -1) continue;
+    const headers = part.subarray(0, headerEnd).toString('utf8');
+    if (/filename=/i.test(headers)) continue; // file part: ignore
+    const nameMatch = /name="([^"]+)"/.exec(headers);
     if (!nameMatch) continue;
-    const splitAt = part.indexOf('\r\n\r\n');
-    if (splitAt === -1) continue;
-    // Strip trailing CRLF that precedes the next boundary.
-    fields[nameMatch[1]] = part.slice(splitAt + 4).replace(/\r?\n$/, '');
+    let value = part.subarray(headerEnd + 4);
+    if (value.length >= 2 && value[value.length - 2] === 13 && value[value.length - 1] === 10) {
+      value = value.subarray(0, value.length - 2); // framing CRLF only
+    }
+    fields[nameMatch[1]] = value.toString('utf8');
   }
   return fields;
 }
@@ -38,10 +53,11 @@ async function readBody(req) {
     chunks.push(chunk);
     if (chunks.reduce((n, c) => n + c.length, 0) > 16_384) throw new Error('body too large');
   }
-  const raw = Buffer.concat(chunks).toString('utf8');
+  const buf = Buffer.concat(chunks);
   const type = req.headers['content-type'] || '';
+  if (type.includes('multipart/form-data')) return parseMultipart(buf, type);
+  const raw = buf.toString('utf8');
   if (type.includes('application/json')) return raw ? JSON.parse(raw) : {};
-  if (type.includes('multipart/form-data')) return parseMultipart(raw, type);
   return Object.fromEntries(new URLSearchParams(raw));
 }
 

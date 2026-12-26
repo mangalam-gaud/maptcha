@@ -64,8 +64,10 @@ import { createMemoryStore } from 'maptcha/store-memory';
 import { maptchaRoutes, requireMaptcha } from 'maptcha/express';
 
 const captcha = createMaptcha({ store: createMemoryStore(), powBits: 14 });
-app.use('/api/maptcha', maptchaRoutes(captcha));
-app.post('/signup', requireMaptcha(captcha), signupHandler); // verify first, then logic
+app.use(express.json());
+app.use(express.urlencoded({ extended: false }));
+app.use('/api/maptcha', maptchaRoutes(captcha, { purpose: 'signup' }));
+app.post('/signup', requireMaptcha(captcha, { purpose: 'signup' }), signupHandler); // verify first, then logic
 ```
 
 **Python:** copy `python/maptcha.py` — `captcha.issue(ip, ctype)` /
@@ -92,8 +94,8 @@ type you want first ([`PROMPT.md`](PROMPT.md)).
 | Gemini CLI | `git clone … ~/.muse/skills/maptcha` |
 | Cursor · Copilot · ChatGPT · Gemini web | Clone anywhere; point the agent at [`SKILL.md`](SKILL.md) + [`PROMPT.md`](PROMPT.md) |
 
-Full per-agent commands (incl. Windows): see the [website guide](https://maptcha.netlify.app/guide.html)
-or [`AGENTS.md`](AGENTS.md) / [`CLAUDE.md`](CLAUDE.md) / [`GEMINI.md`](GEMINI.md) in this repo.
+Full per-agent commands (incl. Windows): see [`AGENTS.md`](AGENTS.md) /
+[`CLAUDE.md`](CLAUDE.md) / [`GEMINI.md`](GEMINI.md) in this repo.
 
 Prefer a terminal questionnaire? `node scripts/ask.js` asks stack, type,
 proof-of-work and IP-binding, then prints your config.
@@ -108,8 +110,10 @@ proof-of-work and IP-binding, then prints your config.
 Maptcha is bot **friction**, not proof of humanity — layer it with rate limits
 and email verification. Full model: [`docs/SECURITY.md`](docs/SECURITY.md).
 
-Website: <https://maptcha.netlify.app> ([`robots.txt`](https://maptcha.netlify.app/robots.txt) ·
-[`llms.txt`](https://maptcha.netlify.app/llms.txt) for agents)
+Website: the static site source lives in `webapp/` (git-ignored; deploy that
+folder by drag-and-drop to Netlify or `vercel webapp` — see `webapp/guide.html`
+after your first deploy). It ships `robots.txt`, `sitemap.xml`, and `llms.txt`
+for agents/search engines once hosted.
 
 ## Layout
 

@@ -13,7 +13,7 @@ import { createMaptchaHandler, verifyRequest } from '../src/node.js';
 const secret = process.env.MAPTCHA_SECRET || randomBytes(32).toString('hex');
 if (!process.env.MAPTCHA_SECRET) console.log('Demo mode: ephemeral MAPTCHA_SECRET generated.');
 const captcha = createMaptcha({ secret, store: createMemoryStore(), powBits: 12 });
-const handler = createMaptchaHandler(captcha);
+const handler = createMaptchaHandler(captcha, { purpose: 'demo-signup' });
 
 const PAGE = `<!doctype html>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -76,7 +76,7 @@ export const server = createServer(async (req, res) => {
     }
     if (url.pathname.startsWith('/api/maptcha/')) return handler(req, res);
     if (req.method === 'POST' && url.pathname === '/demo-signup') {
-      const result = await verifyRequest(req, captcha);
+      const result = await verifyRequest(req, captcha, { purpose: 'demo-signup' });
       res.writeHead(result.ok ? 200 : 400, { 'content-type': 'application/json', 'cache-control': 'no-store' });
       return res.end(JSON.stringify(result));
     }

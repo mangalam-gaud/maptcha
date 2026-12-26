@@ -12,7 +12,7 @@ async function solvePow(challengeId, salt, bits) {
     for (const byte of sig) {
       if (remaining <= 0) break;
       if (remaining >= 8) { if (byte !== 0) { ok = false; break; } remaining -= 8; }
-      else if (byte >> (8 - remaining) !== 0) { ok = false; break; }
+      else { ok = (byte >> (8 - remaining)) === 0; break; } // partial final byte decides
     }
     if (ok) return String(nonce);
   }
@@ -58,8 +58,8 @@ function build(root) {
       const data = await res.json();
       promptEl.textContent = data.question || data.prompt || '';
       idInput.value = data.challengeId;
+      render(data); // show input immediately; solving PoW must not block the UI
       if (data.pow) powInput.value = await solvePow(data.challengeId, data.pow.salt, data.pow.bits);
-      render(data);
     } catch {
       promptEl.textContent = 'Security question unavailable.';
       error.textContent = 'Could not load the security question. Use “New question” to retry.';

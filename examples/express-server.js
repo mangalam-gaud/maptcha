@@ -8,7 +8,7 @@ const captcha = createMaptcha({ store: createMemoryStore(), powBits: 12 });
 const app = express();
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
-app.use('/api/maptcha', maptchaRoutes(captcha));
+app.use('/api/maptcha', maptchaRoutes(captcha, { purpose: 'signup' }));
 app.use('/static', express.static(new URL('../src', import.meta.url).pathname));
 
 const TYPES = ['math', 'sequence', 'code', 'word', 'shapes'];
@@ -25,7 +25,7 @@ app.get('/', (req, res) => {
 <script type="module" src="/static/widget.js"></script>`);
 });
 
-app.post('/signup', requireMaptcha(captcha), (req, res) => {
+app.post('/signup', requireMaptcha(captcha, { purpose: 'signup' }), (req, res) => {
   res.json({ ok: true, email: req.body.email });
 });
 

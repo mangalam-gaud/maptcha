@@ -1,6 +1,7 @@
 {
   "name": "maptcha",
-  "version": "1.0.0",
+  "version": "1.0.1",
+  "private": true,
   "description": "Self-hosted, dependency-free CAPTCHA. Server-generated challenges, HMAC-stored answers, single-use, expiring. Alternative to paid/third-party captchas.",
   "type": "module",
   "license": "MIT",
@@ -16,7 +17,7 @@
     "./font": "./src/font.js"
   },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test test/core.test.js test/types.test.js test/e2e.test.js test/adapters.test.js"
   },
   "engines": {
     "node": ">=18"
@@ -32,5 +33,8 @@
     "SKILL.md",
     "PROMPT.md",
     "README.md"
-  ]
+  ],
+  "devDependencies": {
+    "express": "^5.3.0"
+  }
 }

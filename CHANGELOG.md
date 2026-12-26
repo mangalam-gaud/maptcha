@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1
+- Python/widget proof-of-work: partial-byte bug made non-multiple-of-8
+  difficulties (e.g. 12 bits) unsatisfiable — fixed in both, regression-tested.
+- Tested Express and Next adapters + Flask example in CI; Python 3.9 job restored.
+- Purpose binding on in all examples; Next forwarded-IP trust warns when off.
+
 ## Unreleased
 - Purpose-bound challenges (`purpose` on issue/verify), shipped Redis stores
   (`src/store-redis.js`, Python `RedisStore`), multipart form parsing in the

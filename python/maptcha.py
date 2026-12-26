@@ -94,8 +94,9 @@ def pow_matches(challenge_id: str, salt: str, nonce, bits: int) -> bool:
             if byte != 0:
                 return False
             remaining -= 8
-        elif byte >> (8 - remaining) != 0:
-            return False
+        else:
+            # Partial final byte: remaining < 8, so this byte decides it.
+            return (byte >> (8 - remaining)) == 0
     return remaining <= 0
 
 
@@ -177,6 +178,8 @@ def shape_svg(name, color, rng=None):
 
     if name == "circle":
         body = f'<ellipse cx="32" cy="32" rx="{j(22)}" ry="{j(22)}"/>'
+    elif name == "square":
+        body = f'<polygon points="{j(12)},{j(12)} {j(52)},{j(12)} {j(52)},{j(52)} {j(12)},{j(52)}"/>'
     elif name == "triangle":
         body = f'<polygon points="{j(32)},{j(8)} {j(58)},{j(54)} {j(6)},{j(54)}"/>'
     elif name == "diamond":
@@ -242,26 +245,23 @@ class RedisStore:
     """Multi-instance store over a redis-py client (your dependency).
     Mirrors src/store-redis.js: SET with PX expiry, GETDEL when available."""
 
-    def __init__(self, client, key_prefix="maptcha:"):
-        self.client, self.key_prefix = client, key_prefix
+    def __init__(self, client, key_prefix="maptcha:", clock=time.time):
+        self.client, self.key_prefix, self._clock = client, key_prefix, clock
 
     def _key(self, cid):
         return f"{self.key_prefix}{cid}"
 
     def set(self, cid, record):
         import json as _json
-        ttl_ms = max(1, int((record["expires_at"] - time.time()) * 1000))
+        ttl_ms = max(1, int((record["expires_at"] - self._clock()) * 1000))
         self.client.set(self._key(cid), _json.dumps(record), px=ttl_ms)
 
     def consume(self, cid):
         import json as _json
         getdel = getattr(self.client, "getdel", None)
-        if getdel is not None:
-            raw = getdel(self._key(cid))
-        else:
-            raw = self.client.get(self._key(cid))
-            if raw:
-                self.client.delete(self._key(cid))
+        if getdel is None:
+            raise RuntimeError("redis client needs getdel (Redis ≥6.2) for atomic consume")
+        raw = getdel(self._key(cid))
         return _json.loads(raw) if raw else None
 
 
@@ -288,8 +288,8 @@ class Maptcha:
         self.secret = secret if secret is not None else os.environ.get("MAPTCHA_SECRET", "")
         if len(self.secret) < 32:
             raise ValueError("MAPTCHA_SECRET must be set and at least 32 characters")
-        if len(set(self.secret)) < 8:
-            raise ValueError("MAPTCHA_SECRET looks low-entropy (fewer than 8 distinct characters); generate 32 random bytes instead")
+        if len(set(self.secret)) < 12:
+            raise ValueError("MAPTCHA_SECRET looks low-entropy (fewer than 12 distinct characters); generate 32 random bytes instead")
         if store is None:
             raise ValueError("a store is required (see MemoryStore in this module)")
         self.store, self.ttl_s, self.min_fill_s = store, ttl_s, min_fill_s

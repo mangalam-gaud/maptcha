@@ -14,6 +14,16 @@ jobs:
         with: { node-version: '${{ matrix.node }}' }
       - uses: actions/setup-python@v5
         with: { python-version: '${{ matrix.python }}' }
-      - run: node --test
-      - run: python test/test_maptcha.py
+      - run: npm install --ignore-scripts # devDeps only (express, for adapter tests)
+      - run: pip install flask
+      - run: node --test test/core.test.js test/types.test.js test/e2e.test.js test/adapters.test.js
+      - run: python test/test_maptcha.py && python test/test_flask_example.py
       - run: node --check src/core.js && node --check src/widget.js && node --check examples/demo-server.js
+  python39:
+    # README claims Python ≥3.9 — prove it on ubuntu-22.04 (last runner with 3.9).
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.9' }
+      - run: python test/test_maptcha.py

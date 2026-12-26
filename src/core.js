@@ -86,8 +86,8 @@ export function createMaptcha(options = {}) {
   if (!secret || String(secret).length < 32) {
     throw new Error('maptcha: MAPTCHA_SECRET must be set and at least 32 characters');
   }
-  if (new Set(String(secret)).size < 8) {
-    throw new Error('maptcha: MAPTCHA_SECRET looks low-entropy (fewer than 8 distinct characters); generate 32 random bytes instead');
+  if (new Set(String(secret)).size < 12) {
+    throw new Error('maptcha: MAPTCHA_SECRET looks low-entropy (fewer than 12 distinct characters); generate 32 random bytes instead');
   }
   const issueLimiter = createRateLimiter({ limit: options.issueLimit ?? DEFAULTS.issueLimit, windowMs: DEFAULTS.issueWindowMs, now });
   const verifyLimiter = createRateLimiter({ limit: options.verifyLimit ?? DEFAULTS.verifyLimit, windowMs: DEFAULTS.verifyWindowMs, now });

@@ -82,6 +82,7 @@ export function shapeSvg(name, color, rng = Math.random) {
   const j = (v) => (v + (rng() - 0.5) * 5).toFixed(1);
   let body;
   if (name === 'circle') body = `<ellipse cx="32" cy="32" rx="${j(22)}" ry="${j(22)}"/>`;
+  else if (name === 'square') body = `<polygon points="${j(12)},${j(12)} ${j(52)},${j(12)} ${j(52)},${j(52)} ${j(12)},${j(52)}"/>`;
   else if (name === 'triangle') body = `<polygon points="${j(32)},${j(8)} ${j(58)},${j(54)} ${j(6)},${j(54)}"/>`;
   else if (name === 'diamond') body = `<polygon points="${j(32)},${j(6)} ${j(56)},${j(32)} ${j(32)},${j(58)} ${j(8)},${j(32)}"/>`;
   else if (name === 'star') {

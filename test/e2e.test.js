@@ -30,7 +30,7 @@ async function solveMath() {
 
 test('GUI demo: multipart form submit verifies (the browser path)', async () => {
   const { ch, answer, nonce } = await solveMath();
-  await new Promise((r) => setTimeout(r, 2100)); // respect min-fill-time (2s)
+  await new Promise((r) => setTimeout(r, 2700)); // respect min-fill-time (2s) with CI margin
   const fd = new FormData();
   fd.set('email', 'a@b.com');
   fd.set('maptcha_challenge_id', ch.challengeId);
@@ -45,7 +45,7 @@ test('GUI demo: multipart form submit verifies (the browser path)', async () => 
 
 test('GUI demo: wrong answer via multipart is rejected and consumed', async () => {
   const { ch, answer, nonce } = await solveMath();
-  await new Promise((r) => setTimeout(r, 2100));
+  await new Promise((r) => setTimeout(r, 2700));
   const fd = new FormData();
   fd.set('maptcha_challenge_id', ch.challengeId);
   fd.set('maptcha_answer', String(Number(answer) + 1));

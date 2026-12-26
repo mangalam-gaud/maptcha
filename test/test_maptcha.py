@@ -134,6 +134,15 @@ def test_redis_store():
     assert store.consume("cid1") is None
 
 
+def test_pow_non_byte_multiple_bits():
+    # Regression: bits=12 must be satisfiable (partial-byte branch).
+    from maptcha import pow_matches
+    cid, salt = "ab" * 16, "cd" * 8
+    nonce = next(n for n in range(100000) if pow_matches(cid, salt, str(n), 12))
+    assert pow_matches(cid, salt, str(nonce), 12)
+    assert not pow_matches(cid, salt, str(nonce), 256)
+
+
 if __name__ == "__main__":
     test_short_secret_rejected()
     test_issue_verify_and_replay()
@@ -142,4 +151,5 @@ if __name__ == "__main__":
     test_allowed_types()
     test_purpose_and_entropy()
     test_redis_store()
+    test_pow_non_byte_multiple_bits()
     print("python maptcha tests passed")

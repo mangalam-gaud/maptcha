@@ -12,7 +12,7 @@ app = Flask(__name__)
 
 @app.post("/api/maptcha/challenge")
 def challenge():
-    result = captcha.issue(ip=request.remote_addr)
+    result = captcha.issue(ip=request.remote_addr, purpose="signup")
     return jsonify(result), (200 if result["ok"] else 429)
 
 
@@ -26,6 +26,7 @@ def signup():
         form.get("maptcha_answer"),
         ip=request.remote_addr,
         pow_nonce=form.get("maptcha_pow_nonce"),
+        purpose="signup",
     )
     if not result["ok"]:
         return jsonify(result), 400

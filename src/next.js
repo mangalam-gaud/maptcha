@@ -14,8 +14,15 @@
 // bypass rate limits / IP binding. With it false, ip is '' (core skips
 // per-IP limits and IP binding rather than trusting a spoofable header).
 
+let warnedNoIp = false;
 function clientIp(req, trustProxyIp) {
-  if (!trustProxyIp) return '';
+  if (!trustProxyIp) {
+    if (!warnedNoIp) {
+      warnedNoIp = true;
+      console.warn('maptcha/next: no trusted client IP (trustProxyIp=false) — per-IP rate limits and IP binding are DISABLED. Pass { trustProxyIp: true } only on platforms that overwrite X-Forwarded-For (Vercel/Netlify/Cloudflare).');
+    }
+    return '';
+  }
   return (
     req.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
     req.headers.get('x-real-ip') ||
