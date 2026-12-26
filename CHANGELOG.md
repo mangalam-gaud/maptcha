@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.3
+- CI: pin jsdom 24 (latest jsdom's ESM-only transitive dep breaks Node 18/20/22 test runs).
+
 ## 1.0.2
 - Tested Express 4 (CI job), real Next.js `NextRequest`, FastAPI example; playground now browser-tested via jsdom.
 - Widget PoW partial-byte fix (same bug as Python in 1.0.1); periodic-secret rejection; PNG logo redrawn to match SVG.

@@ -1,6 +1,6 @@
 {
   "name": "maptcha",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "Self-hosted, dependency-free CAPTCHA. Server-generated challenges, HMAC-stored answers, single-use, expiring. Alternative to paid/third-party captchas.",
   "type": "module",
@@ -36,6 +36,6 @@
   ],
   "devDependencies": {
     "express": "^5.3.0",
-    "jsdom": "^31.3.0"
+    "jsdom": "^24.1.3"
   }
 }
