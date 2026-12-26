@@ -1,0 +1,57 @@
+// Express adapter (requires `express`, peer dep). Body must be parsed
+// (express.json() / urlencoded) before use.
+// Mount: app.use('/api/maptcha', maptchaRoutes(captcha)) and guard with requireMaptcha(captcha).
+import express from 'express';
+
+export function maptchaRoutes(captcha, { trustProxyIp = false } = {}) {
+  const r = express.Router();
+
+    r.post('/challenge', async (req, res) => {
+      res.set('cache-control', 'no-store');
+      const result = await captcha.issue({ ip: clientIp(req, trustProxyIp) });
+      if (!result.ok) return res.status(429).json({ ok: false, reason: result.reason });
+      res.json({
+        ok: true,
+        challengeId: result.challengeId,
+        question: result.question,
+        expiresAt: result.expiresAt,
+        pow: result.pow,
+      });
+    });
+
+    r.post('/verify', async (req, res) => {
+      res.set('cache-control', 'no-store');
+      const result = await captcha.verify({
+        challengeId: req.body?.maptcha_challenge_id ?? req.body?.challengeId,
+        answer: req.body?.maptcha_answer ?? req.body?.answer,
+        ip: clientIp(req, trustProxyIp),
+        powNonce: req.body?.maptcha_pow_nonce ?? req.body?.powNonce,
+      });
+      res.status(result.ok ? 200 : 400).json(result);
+    });
+
+  return r;
+}
+
+function clientIp(req, trustProxyIp) {
+  if (trustProxyIp && req.headers['x-forwarded-for']) {
+    return String(req.headers['x-forwarded-for']).split(',')[0].trim();
+  }
+  return req.ip || req.socket?.remoteAddress || '';
+}
+
+/** 400 with { ok:false, reason } unless the submitted challenge verifies. */
+export function requireMaptcha(captcha, { trustProxyIp = false } = {}) {
+  return async (req, res, next) => {
+    res.set('cache-control', 'no-store');
+    if (req.body?.maptcha_website) return res.status(400).json({ ok: false, reason: 'honeypot' });
+    const result = await captcha.verify({
+      challengeId: req.body?.maptcha_challenge_id ?? req.body?.challengeId,
+      answer: req.body?.maptcha_answer ?? req.body?.answer,
+      ip: clientIp(req, trustProxyIp),
+      powNonce: req.body?.maptcha_pow_nonce ?? req.body?.powNonce,
+    });
+    if (!result.ok) return res.status(400).json({ ok: false, reason: result.reason });
+    next();
+  };
+}

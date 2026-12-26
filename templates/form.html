@@ -1,0 +1,11 @@
+<!-- No-JS server-rendered snippet. Replace {{question}} / {{challengeId}} server-side.
+     On submit, verify with captcha.verify(challengeId, maptcha_answer, ...) BEFORE other logic. -->
+<div class="maptcha">
+  <label for="maptcha-answer">What is {{question}}</label>
+  <input id="maptcha-answer" name="maptcha_answer" inputmode="numeric" autocomplete="off" required>
+  <input type="hidden" name="maptcha_challenge_id" value="{{challengeId}}">
+  <input type="hidden" name="maptcha_pow_nonce" value="">
+  <!-- Honeypot: humans never see/fill this. Any value filled = bot. -->
+  <input name="maptcha_website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true"
+         style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+</div>

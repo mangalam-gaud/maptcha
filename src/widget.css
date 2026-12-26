@@ -1,0 +1,8 @@
+.maptcha { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.maptcha-label { font-weight: 600; }
+.maptcha input[data-a] { width: 6rem; padding: .4rem .5rem; font: inherit; }
+.maptcha [data-refresh] { font: inherit; background: none; border: 1px solid currentColor; border-radius: .375rem; padding: .35rem .6rem; cursor: pointer; }
+.maptcha [data-refresh]:focus-visible, .maptcha input[data-a]:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.maptcha [data-error] { color: #b3261e; flex-basis: 100%; margin: 0; }
+.maptcha-honeypot { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .maptcha * { transition: none; } }

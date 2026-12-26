@@ -1,0 +1,30 @@
+{
+  "name": "maptcha",
+  "version": "1.0.0",
+  "description": "Self-hosted, dependency-free CAPTCHA. Server-generated challenges, HMAC-stored answers, single-use, expiring. Alternative to paid/third-party captchas.",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/core.js",
+    "./store-memory": "./src/store-memory.js",
+    "./express": "./src/express.js",
+    "./node": "./src/node.js",
+    "./next": "./src/next.js",
+    "./widget": "./src/widget.js"
+  },
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "src",
+    "python",
+    "templates",
+    "examples",
+    "docs",
+    "SKILL.md",
+    "README.md"
+  ]
+}
