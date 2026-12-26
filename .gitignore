@@ -1,3 +1,6 @@
+# Static website (webapp/) is deployed separately to Netlify/Vercel — not tracked here
+/webapp/
+
 node_modules/
 .env
 __pycache__/
