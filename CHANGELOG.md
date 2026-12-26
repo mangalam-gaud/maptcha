@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2
+- Tested Express 4 (CI job), real Next.js `NextRequest`, FastAPI example; playground now browser-tested via jsdom.
+- Widget PoW partial-byte fix (same bug as Python in 1.0.1); periodic-secret rejection; PNG logo redrawn to match SVG.
+
 ## 1.0.1
 - Python/widget proof-of-work: partial-byte bug made non-multiple-of-8
   difficulties (e.g. 12 bits) unsatisfiable — fixed in both, regression-tested.
