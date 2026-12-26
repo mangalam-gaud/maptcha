@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.5
+- CI: install python-multipart (FastAPI forms); pin jsdom 24. No runtime changes since 1.0.4.
+
 ## 1.0.4
 - Playground DOM test skips cleanly in CI checkouts (webapp/ is git-ignored by owner decision); runs locally.
 
