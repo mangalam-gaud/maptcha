@@ -18,6 +18,7 @@
 - CI workflow (Node 18/20/22 × Python 3.9/3.12).
 
 ## 1.0.0
+- ⚠️ Superseded by 1.0.1: Python/widget proof-of-work could never verify at non-multiple-of-8 difficulties. Do not deploy v1.0.0.
 - Five captcha types: `math`, `sequence`, `code` (noisy SVG), `word`, `shapes`.
 - Node + Python cores, zero runtime dependencies; Express/Next/plain-http adapters.
 - Setup wizard (`scripts/ask.js`), agent skill (`SKILL.md`), proof-of-work,

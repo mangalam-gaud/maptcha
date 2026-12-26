@@ -81,4 +81,8 @@ test('low-entropy secret is rejected', async () => {
     () => createMaptcha({ secret: 'a'.repeat(40), store: createMemoryStore() }),
     /low-entropy/,
   );
+  assert.throws(
+    () => createMaptcha({ secret: 'abcd1234wxyz'.repeat(3), store: createMemoryStore() }),
+    /repeating pattern/,
+  );
 });

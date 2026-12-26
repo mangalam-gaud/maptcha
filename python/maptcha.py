@@ -290,6 +290,10 @@ class Maptcha:
             raise ValueError("MAPTCHA_SECRET must be set and at least 32 characters")
         if len(set(self.secret)) < 12:
             raise ValueError("MAPTCHA_SECRET looks low-entropy (fewer than 12 distinct characters); generate 32 random bytes instead")
+        for p in range(1, 17):
+            pat = self.secret[:p]
+            if (pat * (len(self.secret) // p + 1))[:len(self.secret)] == self.secret:
+                raise ValueError("MAPTCHA_SECRET is a repeating pattern; generate 32 random bytes instead")
         if store is None:
             raise ValueError("a store is required (see MemoryStore in this module)")
         self.store, self.ttl_s, self.min_fill_s = store, ttl_s, min_fill_s

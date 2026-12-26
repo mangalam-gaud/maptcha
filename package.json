@@ -17,7 +17,7 @@
     "./font": "./src/font.js"
   },
   "scripts": {
-    "test": "node --test test/core.test.js test/types.test.js test/e2e.test.js test/adapters.test.js"
+    "test": "node --test test/core.test.js test/types.test.js test/e2e.test.js test/adapters.test.js test/playground.test.js test/next-real.test.js"
   },
   "engines": {
     "node": ">=18"
@@ -35,6 +35,7 @@
     "README.md"
   ],
   "devDependencies": {
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "jsdom": "^31.3.0"
   }
 }

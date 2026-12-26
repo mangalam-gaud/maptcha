@@ -89,6 +89,12 @@ export function createMaptcha(options = {}) {
   if (new Set(String(secret)).size < 12) {
     throw new Error('maptcha: MAPTCHA_SECRET looks low-entropy (fewer than 12 distinct characters); generate 32 random bytes instead');
   }
+  const secretStr = String(secret);
+  for (let p = 1; p <= 16; p++) {
+    if (secretStr === secretStr.slice(0, p).repeat(Math.ceil(secretStr.length / p)).slice(0, secretStr.length)) {
+      throw new Error('maptcha: MAPTCHA_SECRET is a repeating pattern; generate 32 random bytes instead');
+    }
+  }
   const issueLimiter = createRateLimiter({ limit: options.issueLimit ?? DEFAULTS.issueLimit, windowMs: DEFAULTS.issueWindowMs, now });
   const verifyLimiter = createRateLimiter({ limit: options.verifyLimit ?? DEFAULTS.verifyLimit, windowMs: DEFAULTS.verifyWindowMs, now });
 

@@ -101,6 +101,11 @@ def test_purpose_and_entropy():
         raise AssertionError("should have raised")
     except ValueError:
         pass
+    try:
+        Maptcha(secret="abcd1234wxyz" * 3, store=MemoryStore())
+        raise AssertionError("should have raised")
+    except ValueError:
+        pass
 
 
 def test_redis_store():
