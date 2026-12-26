@@ -43,16 +43,22 @@ export function renderCodeSvg(code, rng = Math.random) {
     const y0 = pad + Math.floor((rng() - 0.5) * 8);
     const rot = (rng() - 0.5) * 16;
     const color = pick(COLORS);
+    const gs = pick([5, 6, 6, 6]); // per-glyph scale jitter: no identical template per glyph
     svg += `<g transform="rotate(${rot.toFixed(1)} ${x0 + cellW / 2} ${y0 + cellH / 2})" fill="${color}">`;
     rows.forEach((row, y) => {
       [...row].forEach((bit, x) => {
-        if (bit === '1') svg += `<rect x="${x0 + x * scale}" y="${y0 + y * scale}" width="${scale - 1}" height="${scale - 1}"/>`;
+        if (bit === '1') svg += `<rect x="${x0 + x * gs}" y="${y0 + y * gs}" width="${gs - 1}" height="${gs - 1}"/>`;
       });
     });
     svg += '</g>';
   });
   for (let i = 0; i < 40; i++) {
     svg += `<circle cx="${Math.floor(rng() * width)}" cy="${Math.floor(rng() * height)}" r="1.5" fill="#64748b" opacity="0.6"/>`;
+  }
+  // Foreground strikes over glyphs (drawn after, so OCR must separate them).
+  for (let i = 0; i < 2; i++) {
+    const y1 = Math.floor(rng() * height), y2 = Math.floor(rng() * height);
+    svg += `<line x1="0" y1="${y1}" x2="${width}" y2="${y2}" stroke="#475569" stroke-width="1.2" opacity="0.5"/>`;
   }
   return svg + '</svg>';
 }

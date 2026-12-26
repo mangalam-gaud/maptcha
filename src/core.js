@@ -86,10 +86,13 @@ export function createMaptcha(options = {}) {
   if (!secret || String(secret).length < 32) {
     throw new Error('maptcha: MAPTCHA_SECRET must be set and at least 32 characters');
   }
+  if (new Set(String(secret)).size < 8) {
+    throw new Error('maptcha: MAPTCHA_SECRET looks low-entropy (fewer than 8 distinct characters); generate 32 random bytes instead');
+  }
   const issueLimiter = createRateLimiter({ limit: options.issueLimit ?? DEFAULTS.issueLimit, windowMs: DEFAULTS.issueWindowMs, now });
   const verifyLimiter = createRateLimiter({ limit: options.verifyLimit ?? DEFAULTS.verifyLimit, windowMs: DEFAULTS.verifyWindowMs, now });
 
-  async function issue({ ip, type = 'math' } = {}) {
+  async function issue({ ip, type = 'math', purpose = null } = {}) {
     if (!allowedTypes.includes(type)) return { ok: false, reason: 'type_not_allowed' };
     if (ip && !issueLimiter.check(`issue:${ip}`)) {
       return { ok: false, reason: 'rate_limited' };
@@ -99,6 +102,7 @@ export function createMaptcha(options = {}) {
     const generated = generateChallenge(type, rng);
     const record = {
       type: generated.type,
+      purpose: purpose || null,
       answerMac: mac(secret, challengeId, normalize(generated.answer, generated.type)),
       issuedAt,
       expiresAt: issuedAt + ttlMs,
@@ -119,7 +123,7 @@ export function createMaptcha(options = {}) {
     };
   }
 
-  async function verify({ challengeId, answer, ip, powNonce } = {}) {
+  async function verify({ challengeId, answer, ip, powNonce, purpose = null } = {}) {
     if (!challengeId || typeof challengeId !== 'string') return { ok: false, reason: 'invalid' };
     if (ip && !verifyLimiter.check(`verify:${ip}`)) return { ok: false, reason: 'rate_limited' };
     // Consume first: single-use even on failure, so answers cannot be brute-forced.
@@ -127,7 +131,12 @@ export function createMaptcha(options = {}) {
     if (!record) return { ok: false, reason: 'not_found' };
     const t = now();
     if (t > record.expiresAt) return { ok: false, reason: 'expired' };
-    if (record.ipMac && ipHash(secret, ip) !== record.ipMac) return { ok: false, reason: 'ip_mismatch' };
+    if (record.purpose && record.purpose !== purpose) return { ok: false, reason: 'purpose_mismatch' };
+    if (record.ipMac) {
+      const a = Buffer.from(ipHash(secret, ip), 'hex');
+      const b = Buffer.from(record.ipMac, 'hex');
+      if (a.length !== b.length || !timingSafeEqual(a, b)) return { ok: false, reason: 'ip_mismatch' };
+    }
     if (t - record.issuedAt < minFillMs) return { ok: false, reason: 'too_fast' };
     if (record.powSalt) {
       if (powNonce === undefined || !powValid(challengeId, record.powSalt, String(powNonce), record.powBits)) {

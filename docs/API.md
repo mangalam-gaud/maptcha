@@ -38,7 +38,13 @@ Fields (JSON or form-encoded):
 
 Success: `200 { "ok": true }`. Failure: `400 { "ok": false, "reason": … }` where
 reason ∈ `invalid | not_found | expired | wrong_answer | too_fast | ip_mismatch |
-pow_failed | rate_limited | honeypot`.
+pow_failed | rate_limited | honeypot | purpose_mismatch`.
+
+**Purpose binding (optional, recommended):** configure the same `purpose`
+(e.g. `'signup'`) on the challenge and verify sides —
+`maptchaRoutes(captcha, { purpose: 'signup' })` / `requireMaptcha(captcha, { purpose: 'signup' })`
+(Next: second options arg). A challenge minted for one purpose cannot verify
+for another; omit on both sides for unbound challenges.
 
 A challenge is consumed by **any** verify attempt (right or wrong) — the client
 must fetch a fresh challenge per attempt. The widget's "New question" button does this.

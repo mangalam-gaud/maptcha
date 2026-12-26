@@ -70,6 +70,33 @@ test('sequence answer follows the shown pattern', () => {
   }
 });
 
+test('shape tiles are randomized: no two tiles share identical SVG', () => {
+  const g = generateChallenge('shapes', seeded(123));
+  const svgs = g.tiles.map((t) => t.svg);
+  assert.equal(new Set(svgs).size, svgs.length, 'tiles must not be byte-identical');
+  // A second generation with another seed also varies per tile.
+  const g2 = generateChallenge('shapes', seeded(124));
+  assert.notDeepEqual(g2.tiles.map((t) => t.svg), svgs);
+});
+
+test('redis store: set with PX, atomic getDel consume, single-use', async () => {
+  const { createRedisStore } = await import('../src/store-redis.js');
+  const data = new Map();
+  const client = {
+    async set(k, v, opts) { data.set(k, { v, px: opts.PX }); },
+    async getDel(k) { const e = data.get(k); data.delete(k); return e?.v ?? null; },
+    async get(k) { return data.get(k)?.v ?? null; },
+    async del(k) { data.delete(k); },
+  };
+  const store = createRedisStore({ client });
+  const record = { answerMac: 'x', expiresAt: Date.now() + 60_000 };
+  await store.set('abc', record);
+  const entry = data.get('maptcha:abc');
+  assert.ok(entry.px > 0 && entry.px <= 60_000, 'PX expiry set from record');
+  assert.deepEqual(await store.consume('abc'), record);
+  assert.equal(await store.consume('abc'), null, 'second consume must be null (single-use)');
+});
+
 test('allowedTypes restricts which types can be issued', async () => {
   const captcha = createMaptcha({
     secret: SECRET, store: createMemoryStore(), minFillMs: 0,

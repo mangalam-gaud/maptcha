@@ -22,6 +22,8 @@
   (screen-reader/low-vision users cannot read the image).
 - `word` / `sequence`: semantic/pattern tasks — trivial for LLM bots.
 - `shapes`: needs vision over inline SVG tiles; vision models can solve it.
+  Tiles are randomized per render (rotation/scale/vertex jitter) so no two
+  share an identical path string — that raises fingerprinting cost only.
 - Restrict `allowedTypes` per surface so an attacker cannot downgrade an
   auth endpoint to the weakest type.
 
@@ -33,9 +35,10 @@
   or human click farms. Layer: per-endpoint rate limits, email/phone verification,
   breached-password screening (e.g. Have I Been Pwned k-anonymity), anomaly alerts.
 - In-memory stores/rate limits are per-process. Multi-instance production needs
-  a shared store (Redis: `SET id record PX ttl`, consume via Lua `GETDEL` — Redis
-  6.2+); otherwise a challenge issued on instance A cannot verify on instance B,
-  and rate limits multiply by instance count.
+  the shipped Redis store (`src/store-redis.js` / `RedisStore` in Python — bring
+  your own redis client; consume uses atomic `GETDEL`); otherwise a challenge
+  issued on instance A cannot verify on instance B, and rate limits multiply
+  by instance count.
 
 ## Production checklist
 
@@ -43,7 +46,7 @@
       rotatable (rotation invalidates outstanding challenges — acceptable, they expire in 5 min)
 - [ ] TLS everywhere; challenge/verify over HTTPS only
 - [ ] Redis (or equivalent) store + shared rate limiter if >1 instance
-- [ ] `trustProxyIp` / `x-maptcha-ip` only when your proxy strips client-supplied headers
+- [ ] `trustProxyIp` / `x-maptcha-ip` only when your proxy strips client-supplied headers (Next.js adapter defaults to **not** trusting forwarded IPs — opt in only on Vercel/Netlify/Cloudflare-style platforms that overwrite them)
 - [ ] CORS: same-origin by default; never `*` with credentials
 - [ ] Verify **before** any other processing on the protected route; reject on `ok:false`
 - [ ] Log failures (reason + IP) — alert on spikes of `wrong_answer`/`rate_limited`

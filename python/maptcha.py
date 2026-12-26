@@ -66,14 +66,17 @@ def render_code_svg(code, rng):
         x0 = pad + i * (cell_w + gap)
         y0 = pad + rng.randint(-4, 4)
         rot = rng.randint(-8, 8)
+        gs = rng.choice([5, 6, 6, 6])
         out.append(f'<g transform="rotate({rot} {x0 + cell_w // 2} {y0 + cell_h // 2})" fill="{rng.choice(_COLORS)}">')
         for y, row in enumerate(_FONT[ch].split('/')):
             for x, bit in enumerate(row):
                 if bit == '1':
-                    out.append(f'<rect x="{x0 + x * scale}" y="{y0 + y * scale}" width="{scale - 1}" height="{scale - 1}"/>')
+                    out.append(f'<rect x="{x0 + x * gs}" y="{y0 + y * gs}" width="{gs - 1}" height="{gs - 1}"/>')
         out.append('</g>')
     for _ in range(40):
         out.append(f'<circle cx="{rng.randint(0, width)}" cy="{rng.randint(0, height)}" r="1.5" fill="#64748b" opacity="0.6"/>')
+    for _ in range(2):
+        out.append(f'<line x1="0" y1="{rng.randint(0, height)}" x2="{width}" y2="{rng.randint(0, height)}" stroke="#475569" stroke-width="1.2" opacity="0.5"/>')
     return "".join(out) + '</svg>'
 
 
@@ -135,6 +138,14 @@ WORD_SETS = [
     {"clue": "The currency of Japan", "answer": "YEN", "options": ["YEN", "WON", "YUAN", "RUPEE", "FRANC", "PESO"]},
     {"clue": "A shape with three sides", "answer": "TRIANGLE", "options": ["TRIANGLE", "SQUARE", "PENTAGON", "HEXAGON", "OVAL", "CIRCLE"]},
     {"clue": "Water in its solid form", "answer": "ICE", "options": ["ICE", "STEAM", "SNOW", "HAIL", "FROST", "MIST"]},
+    {"clue": "The largest planet in the Solar System", "answer": "JUPITER", "options": ["JUPITER", "SATURN", "NEPTUNE", "URANUS", "EARTH", "MARS"]},
+    {"clue": "The gas humans need to breathe", "answer": "OXYGEN", "options": ["OXYGEN", "HYDROGEN", "CARBON", "HELIUM", "NITROGEN", "ARGON"]},
+    {"clue": "A musical instrument with black and white keys", "answer": "PIANO", "options": ["PIANO", "GUITAR", "VIOLIN", "FLUTE", "DRUM", "CELLO"]},
+    {"clue": "The organ that pumps blood through the body", "answer": "HEART", "options": ["HEART", "LIVER", "LUNG", "KIDNEY", "BRAIN", "SPLEEN"]},
+    {"clue": "A unit for measuring time, shorter than a minute", "answer": "SECOND", "options": ["SECOND", "MINUTE", "HOUR", "WEEK", "MONTH", "YEAR"]},
+    {"clue": "The metal in electrical wires, symbol Cu", "answer": "COPPER", "options": ["COPPER", "IRON", "STEEL", "ALUMINIUM", "SILVER", "TIN"]},
+    {"clue": "A baby frog", "answer": "TADPOLE", "options": ["TADPOLE", "LARVA", "PUPA", "CUB", "CALF", "CHICK"]},
+    {"clue": "Frozen water falling as flakes", "answer": "SNOW", "options": ["SNOW", "RAIN", "HAIL", "SLEET", "DEW", "FOG"]},
 ]
 
 
@@ -156,8 +167,34 @@ _PATHS = {
 }
 
 
-def shape_svg(name, color):
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="56" height="56" fill="{color}" aria-hidden="true">{_PATHS[name]}</svg>'
+def shape_svg(name, color, rng=None):
+    # Per-tile jitter mirrors src/challenges.js (rotation/scale/vertex noise).
+    import math as _math
+    rng = rng or random.SystemRandom()
+
+    def j(v):
+        return round(v + (rng.random() - 0.5) * 5, 1)
+
+    if name == "circle":
+        body = f'<ellipse cx="32" cy="32" rx="{j(22)}" ry="{j(22)}"/>'
+    elif name == "triangle":
+        body = f'<polygon points="{j(32)},{j(8)} {j(58)},{j(54)} {j(6)},{j(54)}"/>'
+    elif name == "diamond":
+        body = f'<polygon points="{j(32)},{j(6)} {j(56)},{j(32)} {j(32)},{j(58)} {j(8)},{j(32)}"/>'
+    elif name == "star":
+        pts = []
+        for i in range(10):
+            r = 24 if i % 2 == 0 else 10
+            a = (_math.pi / 5) * i - _math.pi / 2
+            pts.append(f"{j(32 + r * _math.cos(a))},{j(32 + r * _math.sin(a))}")
+        body = f'<polygon points="{" ".join(pts)}"/>'
+    else:
+        body = _PATHS[name]
+    rot = round((rng.random() - 0.5) * 40, 1)
+    scale = round(0.85 + rng.random() * 0.3, 2)
+    off = round((1 - scale) * 32 / scale, 1)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="56" height="56" fill="{color}" aria-hidden="true">'
+            f'<g transform="rotate({rot} 32 32) scale({scale}) translate({off} {off})">{body}</g></svg>')
 
 
 def _gen_shapes(rng):
@@ -169,7 +206,7 @@ def _gen_shapes(rng):
         tiles[i] = {"shape": target, "target": True}
     answer = ",".join(str(i) for i, t in enumerate(tiles) if t["target"])
     return {"prompt": f"Select all {target}s", "answer": answer,
-            "tiles": [{"svg": shape_svg(t["shape"], rng.choice(_SHAPE_COLORS))} for t in tiles]}
+            "tiles": [{"svg": shape_svg(t["shape"], rng.choice(_SHAPE_COLORS), rng)} for t in tiles]}
 
 
 _GENERATORS = {"math": _gen_math, "sequence": _gen_sequence, "code": _gen_code, "word": _gen_word, "shapes": _gen_shapes}
@@ -201,6 +238,33 @@ class MemoryStore:
             return self._records.pop(cid, None)
 
 
+class RedisStore:
+    """Multi-instance store over a redis-py client (your dependency).
+    Mirrors src/store-redis.js: SET with PX expiry, GETDEL when available."""
+
+    def __init__(self, client, key_prefix="maptcha:"):
+        self.client, self.key_prefix = client, key_prefix
+
+    def _key(self, cid):
+        return f"{self.key_prefix}{cid}"
+
+    def set(self, cid, record):
+        import json as _json
+        ttl_ms = max(1, int((record["expires_at"] - time.time()) * 1000))
+        self.client.set(self._key(cid), _json.dumps(record), px=ttl_ms)
+
+    def consume(self, cid):
+        import json as _json
+        getdel = getattr(self.client, "getdel", None)
+        if getdel is not None:
+            raw = getdel(self._key(cid))
+        else:
+            raw = self.client.get(self._key(cid))
+            if raw:
+                self.client.delete(self._key(cid))
+        return _json.loads(raw) if raw else None
+
+
 class _RateLimiter:
     def __init__(self, limit, window_s):
         self.limit, self.window_s = limit, window_s
@@ -224,6 +288,8 @@ class Maptcha:
         self.secret = secret if secret is not None else os.environ.get("MAPTCHA_SECRET", "")
         if len(self.secret) < 32:
             raise ValueError("MAPTCHA_SECRET must be set and at least 32 characters")
+        if len(set(self.secret)) < 8:
+            raise ValueError("MAPTCHA_SECRET looks low-entropy (fewer than 8 distinct characters); generate 32 random bytes instead")
         if store is None:
             raise ValueError("a store is required (see MemoryStore in this module)")
         self.store, self.ttl_s, self.min_fill_s = store, ttl_s, min_fill_s
@@ -237,7 +303,7 @@ class Maptcha:
     def _ip_mac(self, ip) -> str:
         return hmac.new(self.secret.encode(), f"ip:{ip or ''}".encode(), hashlib.sha256).hexdigest()
 
-    def issue(self, ip=None, ctype="math"):
+    def issue(self, ip=None, ctype="math", purpose=None):
         if ctype not in self.allowed_types:
             return {"ok": False, "reason": "type_not_allowed"}
         if ip and not self._issue_lim.check(f"issue:{ip}"):
@@ -249,6 +315,7 @@ class Maptcha:
         pow_salt = secrets.token_hex(8) if self.pow_bits > 0 else None
         record = {
             "type": generated["type"],
+            "purpose": purpose or None,
             "answer_mac": _mac(self.secret, cid, _normalize(answer, generated["type"])),
             "issued_at": now,
             "expires_at": now + self.ttl_s,
@@ -264,7 +331,7 @@ class Maptcha:
             "pow": {"salt": pow_salt, "bits": self.pow_bits} if pow_salt else None,
         }
 
-    def verify(self, challenge_id, answer, ip=None, pow_nonce=None):
+    def verify(self, challenge_id, answer, ip=None, pow_nonce=None, purpose=None):
         if not challenge_id or not isinstance(challenge_id, str):
             return {"ok": False, "reason": "invalid"}
         if ip and not self._verify_lim.check(f"verify:{ip}"):
@@ -275,6 +342,8 @@ class Maptcha:
         now = self._clock()
         if now > record["expires_at"]:
             return {"ok": False, "reason": "expired"}
+        if record.get("purpose") and record["purpose"] != purpose:
+            return {"ok": False, "reason": "purpose_mismatch"}
         if record["ip_mac"] and not hmac.compare_digest(self._ip_mac(ip), record["ip_mac"]):
             return {"ok": False, "reason": "ip_mismatch"}
         if now - record["issued_at"] < self.min_fill_s:

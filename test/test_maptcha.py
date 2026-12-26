@@ -92,10 +92,54 @@ def test_allowed_types():
     assert captcha.issue(ip="1.1.1.1", ctype="code") == {"ok": False, "reason": "type_not_allowed"}
 
 
+def test_purpose_and_entropy():
+    captcha, _ = make()
+    ch = captcha.issue(ip="1.1.1.1", ctype="math", purpose="signup")
+    assert captcha.verify(ch["challenge_id"], "6", ip="1.1.1.1", purpose="login")["reason"] == "purpose_mismatch"
+    try:
+        Maptcha(secret="a" * 40, store=MemoryStore())
+        raise AssertionError("should have raised")
+    except ValueError:
+        pass
+
+
+def test_redis_store():
+    from maptcha import RedisStore
+
+    class Fake:
+        def __init__(self):
+            self.data = {}
+
+        def set(self, k, v, px=None):
+            self.data[k] = (v, px)
+
+        def getdel(self, k):
+            v, _ = self.data.pop(k, (None, None))
+            return v
+
+        def get(self, k):
+            entry = self.data.get(k)
+            return entry[0] if entry else None
+
+        def delete(self, k):
+            self.data.pop(k, None)
+
+    import time as _t
+    client = Fake()
+    store = RedisStore(client)
+    rec = {"answer_mac": "x", "expires_at": _t.time() + 60}
+    store.set("cid1", rec)
+    assert client.data["maptcha:cid1"][1] > 0  # PX set
+    assert store.consume("cid1")["answer_mac"] == "x"
+    assert store.consume("cid1") is None
+
+
 if __name__ == "__main__":
     test_short_secret_rejected()
     test_issue_verify_and_replay()
     test_wrong_answer_and_expiry()
     test_all_types_generate_and_roundtrip()
     test_allowed_types()
+    test_purpose_and_entropy()
+    test_redis_store()
     print("python maptcha tests passed")

@@ -47,6 +47,14 @@ export const WORD_SETS = [
   { clue: 'The currency of Japan', answer: 'YEN', options: ['YEN', 'WON', 'YUAN', 'RUPEE', 'FRANC', 'PESO'] },
   { clue: 'A shape with three sides', answer: 'TRIANGLE', options: ['TRIANGLE', 'SQUARE', 'PENTAGON', 'HEXAGON', 'OVAL', 'CIRCLE'] },
   { clue: 'Water in its solid form', answer: 'ICE', options: ['ICE', 'STEAM', 'SNOW', 'HAIL', 'FROST', 'MIST'] },
+  { clue: 'The largest planet in the Solar System', answer: 'JUPITER', options: ['JUPITER', 'SATURN', 'NEPTUNE', 'URANUS', 'EARTH', 'MARS'] },
+  { clue: 'The gas humans need to breathe', answer: 'OXYGEN', options: ['OXYGEN', 'HYDROGEN', 'CARBON', 'HELIUM', 'NITROGEN', 'ARGON'] },
+  { clue: 'A musical instrument with black and white keys', answer: 'PIANO', options: ['PIANO', 'GUITAR', 'VIOLIN', 'FLUTE', 'DRUM', 'CELLO'] },
+  { clue: 'The organ that pumps blood through the body', answer: 'HEART', options: ['HEART', 'LIVER', 'LUNG', 'KIDNEY', 'BRAIN', 'SPLEEN'] },
+  { clue: 'A unit for measuring time, shorter than a minute', answer: 'SECOND', options: ['SECOND', 'MINUTE', 'HOUR', 'WEEK', 'MONTH', 'YEAR'] },
+  { clue: 'The metal in electrical wires, symbol Cu', answer: 'COPPER', options: ['COPPER', 'IRON', 'STEEL', 'ALUMINIUM', 'SILVER', 'TIN'] },
+  { clue: 'A baby frog', answer: 'TADPOLE', options: ['TADPOLE', 'LARVA', 'PUPA', 'CUB', 'CALF', 'CHICK'] },
+  { clue: 'Frozen water falling as flakes', answer: 'SNOW', options: ['SNOW', 'RAIN', 'HAIL', 'SLEET', 'DEW', 'FOG'] },
 ];
 
 export function genWord(rng) {
@@ -65,8 +73,27 @@ const PATHS = {
   diamond: '<path d="M32 6 L56 32 L32 58 L8 32 Z"/>',
 };
 
-export function shapeSvg(name, color) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="56" height="56" fill="${color}" aria-hidden="true">${PATHS[name]}</svg>`;
+export function shapeSvg(name, color, rng = Math.random) {
+  // Per-tile jitter (rotation, scale, vertex noise) so no two tiles share an
+  // identical path string. Note: rasterised shapes remain vision-classifiable —
+  // this raises bot-fingerprinting cost, it does not make shapes un-solvable.
+  const rot = ((rng() - 0.5) * 40).toFixed(1);
+  const scale = (0.85 + rng() * 0.3).toFixed(2);
+  const j = (v) => (v + (rng() - 0.5) * 5).toFixed(1);
+  let body;
+  if (name === 'circle') body = `<ellipse cx="32" cy="32" rx="${j(22)}" ry="${j(22)}"/>`;
+  else if (name === 'triangle') body = `<polygon points="${j(32)},${j(8)} ${j(58)},${j(54)} ${j(6)},${j(54)}"/>`;
+  else if (name === 'diamond') body = `<polygon points="${j(32)},${j(6)} ${j(56)},${j(32)} ${j(32)},${j(58)} ${j(8)},${j(32)}"/>`;
+  else if (name === 'star') {
+    const pts = [];
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 === 0 ? 24 : 10;
+      const a = (Math.PI / 5) * i - Math.PI / 2;
+      pts.push(`${j(32 + r * Math.cos(a))},${j(32 + r * Math.sin(a))}`);
+    }
+    body = `<polygon points="${pts.join(' ')}"/>`;
+  } else body = PATHS[name];
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="56" height="56" fill="${color}" aria-hidden="true"><g transform="rotate(${rot} 32 32) scale(${scale}) translate(${((1 - scale) * 32 / scale + (rng() - 0.5) * 4).toFixed(1)} ${(1 - scale) * 32 / scale})">${body}</g></svg>`;
 }
 
 export function genShapes(rng) {
@@ -81,7 +108,7 @@ export function genShapes(rng) {
   return {
     prompt: `Select all ${target}s`,
     answer,
-    tiles: tiles.map((t) => ({ svg: shapeSvg(t.shape, pick(rng, SHAPE_COLORS)) })),
+    tiles: tiles.map((t) => ({ svg: shapeSvg(t.shape, pick(rng, SHAPE_COLORS), rng) })),
   };
 }
 

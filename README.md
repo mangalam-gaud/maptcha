@@ -120,7 +120,7 @@ Website: <https://maptcha.netlify.app> ([`robots.txt`](https://maptcha.netlify.a
 | `python/maptcha.py` | Python core (stdlib only) |
 | `examples/` | Runnable examples + GUI demo |
 | `docs/` | Security, types, API, integration, dependencies |
-| `test/` | `node --test` (17 tests) + Python tests |
+| `test/` | `node --test` (23 tests incl. HTTP end-to-end) + Python tests |
 
 ## Development
 

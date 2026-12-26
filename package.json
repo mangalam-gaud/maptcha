@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/core.js",
     "./store-memory": "./src/store-memory.js",
+    "./store-redis": "./src/store-redis.js",
     "./express": "./src/express.js",
     "./node": "./src/node.js",
     "./next": "./src/next.js",
