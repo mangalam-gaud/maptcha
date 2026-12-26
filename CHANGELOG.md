@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.4
+- Playground DOM test skips cleanly in CI checkouts (webapp/ is git-ignored by owner decision); runs locally.
+
 ## 1.0.3
 - CI: pin jsdom 24 (latest jsdom's ESM-only transitive dep breaks Node 18/20/22 test runs).
 
