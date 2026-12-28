@@ -2,6 +2,12 @@
 // redis client (node-redis or ioredis — both expose set/getDel/eval);
 // maptcha itself stays dependency-free. consume() is atomic (GETDEL or Lua).
 
+// node-redis: eval(script, {keys, arguments}); ioredis: eval(script, n, ...keysAndArgs).
+async function evalScript(client, script, keys, args) {
+  if (typeof client.isOpen === 'boolean') return client.eval(script, { keys, arguments: args });
+  return client.eval(script, keys.length, ...keys, ...args);
+}
+
 /**
  * Shared rate limiter over Redis: atomic INCR + PEXPIRE via Lua.
  * check(key) -> Promise<boolean> (true = allowed). Plug into createMaptcha
@@ -12,7 +18,7 @@ export function createRedisRateLimiter({ client, limit, windowMs, keyPrefix = 'm
   const script = 'local c=redis.call("INCR",KEYS[1]); if c==1 then redis.call("PEXPIRE",KEYS[1],ARGV[1]); end; return c';
   return {
     async check(key) {
-      const count = Number(await client.eval(script, 1, `${keyPrefix}${key}`, String(windowMs)));
+      const count = Number(await evalScript(client, script, [`${keyPrefix}${key}`], [String(windowMs)]));
       return count <= limit;
     },
   };
@@ -32,7 +38,7 @@ export function createRedisStore({ client, keyPrefix = 'maptcha:', now = () => D
       if (typeof client.getDel === 'function') {
         raw = await client.getDel(key(id));
       } else if (typeof client.eval === 'function') {
-        raw = await client.eval('local v=redis.call("GET",KEYS[1]); if v then redis.call("DEL",KEYS[1]); end; return v', 1, key(id));
+        raw = await evalScript(client, 'local v=redis.call("GET",KEYS[1]); if v then redis.call("DEL",KEYS[1]); end; return v', [key(id)], []);
       } else {
         throw new Error('maptcha: redis client needs getDel (Redis ≥6.2) or eval for atomic consume');
       }
