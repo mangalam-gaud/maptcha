@@ -1,76 +1,156 @@
 ---
 name: maptcha
-description: Install and integrate Maptcha, a self-hosted, dependency-free CAPTCHA alternative to reCAPTCHA/hCaptcha. Use when a project needs a captcha on login, signup, password reset, comment, contact, checkout, or any public form; when replacing a paid/third-party captcha; or when the user says "add captcha", "use my maptcha", or "no paid captcha". Covers Node (Express/Fastify/Next.js/plain http) and Python (Flask/FastAPI/plain WSGI) integrations, server-side verification, and the security checklist.
+description: Install and integrate Maptcha, a self-hosted, dependency-free CAPTCHA alternative to reCAPTCHA/hCaptcha, and optionally TOTP two-factor authentication (2FA). Use when a project needs a captcha on login, signup, password reset, comment, contact, or any public form; when replacing a paid/third-party captcha; when adding authenticator-app 2FA (TOTP) or recovery codes; or when the user says "add captcha", "use my maptcha", "no paid captcha", "add 2FA", or "add TOTP". Covers Node (Express/Fastify/Next.js/plain http) and Python (Flask/FastAPI/plain WSGI), server-side verification, exact APIs in docs/API.md, and the security checklist.
 ---
 
-# Maptcha skill
+# Maptcha skill — read this first, invent nothing
 
-Self-hosted CAPTCHA in this repo. No external service, no API keys to a vendor,
-no tracking. The answer is generated and checked **only on the server**; the
-browser never receives it.
+Self-hosted CAPTCHA + optional TOTP 2FA in this repo. No external service, no
+vendor keys, no tracking, **zero runtime dependencies** (Node ≥18 stdlib /
+Python ≥3.9 stdlib). The captcha answer is generated and checked **only on the
+server**; the browser never receives it.
 
-## What to do when asked to add a captcha
+> **Anti-hallucination rule:** use only the function names, file paths, env
+> vars, and flows written in this file, `docs/API.md`, `docs/INTEGRATION.md`,
+> `docs/TWO-FACTOR.md`, and `docs/SECURITY.md`. If something you need is not
+> listed there (sessions, users, QR rendering, SMS/email codes, npm install of
+> `maptcha`), it does not exist in this repo — say so and ask/stop instead of
+> inventing an API, a package, or a file.
 
-0. **Ask the user first** — stack, captcha type, proof-of-work, IP binding,
-   single/multi-instance, and whether they also want **2FA (TOTP)**
-   (see `PROMPT.md`; or run `node scripts/ask.js`).
-   Never silently pick: the type choice is the user's. Types (`docs/CAPTCHA-TYPES.md`):
-   `math` | `sequence` | `code` (noisy SVG image) | `word` (pick the word) |
-   `shapes` (3×3 image grid). Restrict issuance with `allowedTypes`.
-1. **Read `docs/SECURITY.md` first.** Do not skip the checklist.
-2. Pick the stack already in the project — do not add a framework:
-   - Node/Express → copy `src/core.js`, `src/store-memory.js`, `src/express.js`
-   - Node/Fastify or plain `node:http` → `src/core.js` + `src/node.js`
-   - Next.js App Router → `src/core.js` + `src/next.js`
-   - Python/Flask/FastAPI → copy `python/maptcha.py`
-3. Set `MAPTCHA_SECRET` (≥32 random chars) in the server env. **Never** in
-   client code, never in git. See `.env.example`.
-4. Mount `POST /api/maptcha/challenge` and `POST /api/maptcha/verify`
-   (or call `issue()`/`verify()` from your own routes).
-5. Add the widget (`src/widget.js` + `src/widget.css`, set `data-type` to the
-   chosen type) or the no-JS form snippet (`templates/form.html`) to the form.
-6. On the protected route, verify **on the server before any other logic**:
-   failed verification → reject. Verify exactly once (challenges are
-   single-use; a replay must fail).
-7. Wire the checks from `docs/SECURITY.md` (rate limits, honeypot, TLS,
-   cache headers). Run the tests in `test/`.
+## Step 0 — Ask the user (never silently pick)
 
-## Non-negotiable rules
+Ask, in one message: (1) stack already in the project, (2) captcha type(s):
+`math | sequence | code | word | shapes` (see `docs/CAPTCHA-TYPES.md`),
+(3) proof-of-work bits (0=off; 12–16 for login/signup/reset), (4) IP binding
+on/off, (5) single-instance or multi-instance, (6) also add 2FA TOTP?
+Copy-paste prompt: `PROMPT.md`. Terminal wizard: `node scripts/ask.js`.
 
-- Server-side verification only. A client-side check alone is worthless.
-- Never send the answer, its hash, or the secret to the browser.
-- Challenges expire (default 5 min) and are consumed on first verify attempt.
-- Compare hashes with a constant-time compare (`timingSafeEqual` /
-  `hmac.compare_digest`).
-- Fail closed: missing/short secret or store error → endpoint returns 500,
-  protected actions are rejected.
-- Rate-limit challenge issuance and verification per IP (built in, in-memory;
-  use Redis in production multi-instance setups — see `docs/SECURITY.md`).
-- Keep the honeypot field and minimum-fill-time check enabled.
+## Step 1 — Read, in this order
+
+1. `docs/SECURITY.md` (threat model + production checklist — do not skip)
+2. `docs/INTEGRATION.md` (exact per-stack steps + complete snippets)
+3. `docs/API.md` (wire contract + exact function signatures)
+4. `docs/TWO-FACTOR.md` (only if 2FA requested)
+
+## Step 2 — Copy exactly these files (nothing more, nothing less)
+
+Match the stack **already in the project** — never add a framework:
+
+| Stack | Copy from this repo | You must also |
+|---|---|---|
+| Node + Express | `src/core.js`, `src/challenges.js`, `src/font.js`, `src/store-memory.js` (or `src/store-redis.js`), `src/express.js` | `express` already in project; register `express.json()` + `express.urlencoded()` **before** the maptcha routes |
+| Node + Fastify / plain `node:http` | `src/core.js`, `src/challenges.js`, `src/font.js`, `src/store-memory.js` (or redis), `src/node.js` | call `createMaptchaHandler()` / `verifyRequest()` from your own server code |
+| Next.js App Router | `src/core.js`, `src/challenges.js`, `src/font.js`, `src/store-memory.js` (or redis), `src/next.js` | one shared `captcha` instance (module singleton, see `examples/nextjs-route.js`); widget files → `public/` |
+| Python (Flask/FastAPI/WSGI) | `python/maptcha.py` (single file, includes everything) | `python/totp.py` too, only if 2FA requested |
+
+Pure-ESM note: `core.js` imports `./challenges.js`, which imports `./font.js` —
+copying `core.ts`-style single files or omitting either breaks imports. Python
+files have no such split.
+
+Store choice: `MemoryStore`/`createMemoryStore()` = single process only.
+Multi-instance = `createRedisStore({ client })` (JS, your `redis`/`ioredis`
+client) or `RedisStore(client)` (Python, your `redis-py` client) — the client
+package is the *project's*, not bundled here.
+
+## Step 3 — Configure (exact names, no variants)
+
+| Setting | JS | Python | Env var |
+|---|---|---|---|
+| Secret (≥32 chars, ≥12 distinct, non-periodic) | `createMaptcha({ secret })` or env default | `Maptcha(secret=...)` or env default | `MAPTCHA_SECRET` |
+| Allowed types | `allowedTypes: [...]` | `allowed_types=[...]` | — |
+| TTL | `ttlMs` (default 300000) | `ttl_s` (default 300) | — |
+| Min fill time | `minFillMs` (default 2000) | `min_fill_s` (default 2.0) | — |
+| Proof-of-work bits | `powBits` (default 0) | `pow_bits` (default 0) | — |
+| IP binding | `bindIp` (default false) | `bind_ip` (default false) | — |
+| Purpose binding | `purpose` on issue/verify + adapters | `purpose=` on issue/verify | — |
+| 2FA encryption key | `encryptTotpSecret(secret, key)` | Fernet/KMS (your dep) | `TOTP_ENCRYPTION_KEY` |
+
+Generation of `MAPTCHA_SECRET`: `openssl rand -hex 32` or
+`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+The app **throws at startup** without a valid secret. Never hardcode, never
+commit, never ship to the browser.
+
+## Step 4 — Exact APIs (the only ones that exist)
+
+Captcha core (JS): `captcha.issue({ ip, type, purpose })` →
+`{ ok, challengeId, type, prompt, question, issuedAt, expiresAt, pow }`
+(+ `svg` for code, `options` for word, `tiles` for shapes; **never** `answer`).
+`captcha.verify({ challengeId, answer, ip, powNonce, purpose })` →
+`{ ok: true }` | `{ ok: false, reason }`.
+Python mirror: `captcha.issue(ip=, ctype=, purpose=)`,
+`captcha.verify(challenge_id, answer, ip=, pow_nonce=, purpose=)`.
+
+2FA core: JS `generateTotpSecret()`, `buildOtpAuthUri({secret, account, issuer})`,
+`verifyTotp(secret, code, { now, stepSeconds, digits, algo, window, lastUsedStep })`
+→ `{ ok, step }`, `generateRecoveryCodes(n)`, `hashRecoveryCode(code)`,
+`verifyRecoveryCode(code, hashes)`, `encryptTotpSecret(secret, key)`,
+`decryptTotpSecret(payload, key)`. Python: `totp.py` equivalents
+(`generate_totp_secret`, `build_otpauth_uri`, `verify_totp`, …; no encryption
+helper — use Fernet/KMS).
+Full signatures + wire format: `docs/API.md`, `docs/TWO-FACTOR.md`.
+
+## Step 5 — Routes and widget (exact contract)
+
+Endpoints: `POST /api/maptcha/challenge` (body `{type}`, `Cache-Control: no-store`)
+and `POST /api/maptcha/verify`. On protected routes, verify **first**, reject
+on `ok: false`, then run business logic. Every verify attempt consumes the
+challenge — clients fetch a fresh one per attempt.
+
+Form fields the server reads (widget creates them; for no-JS forms render
+them yourself from `templates/form.html`):
+`maptcha_challenge_id`, `maptcha_answer`, `maptcha_pow_nonce`, and the
+honeypot `maptcha_website` (must be empty). Widget attribution line can be
+disabled only via `data-attribution="false"`.
+
+Serve `src/widget.js` + `src/widget.css` as static assets in the target
+project (Express: `express.static`; Next: `public/`; Flask: `static/`;
+plain node: read+serve). HTML: `<div data-maptcha data-type="code" data-endpoint="/api/maptcha">`.
+
+No-JS flow: server calls `issue()` while rendering the form, embeds
+`challengeId` + `prompt` (+ `svg`/`options`/`tiles` markup) as hidden/visible
+fields, and calls `verify()` on submit. Proof-of-work and the shapes grid
+require the JS widget.
+
+## Step 6 — Error reasons mean exactly this
+
+`invalid` (malformed id) · `not_found` (unknown/consumed) · `expired` ·
+`wrong_answer` · `too_fast` (< minFillMs) · `ip_mismatch` (bindIp) ·
+`purpose_mismatch` · `pow_failed` · `rate_limited` · `honeypot` ·
+`type_not_allowed` (issue-time). 2FA verify reasons: `invalid_format` ·
+`wrong_code` · `replayed`. Handle by fetching a fresh challenge / re-prompting;
+never retry the same challenge id expecting success.
+
+## Non-negotiables
+
+Server-side verification only · never send answer/hash/secret to the browser ·
+single-use + expiry · constant-time compares (already inside the cores — don't
+roll your own) · fail closed on missing secret/store errors · keep honeypot +
+min-fill-time on · rate limits on (note: Next adapter with `trustProxyIp: false`
+has no IP — it warns once; enable `trustProxyIp` only on platforms that
+overwrite forwarded headers) · TLS in production.
 
 ## Honest scope
 
-Maptcha is friction, not proof of humanity. A math question stops naive bots;
-determined bots (including LLM agents) can solve it. Layer it with rate
-limiting, email verification, breached-password checks, and monitoring on
-auth endpoints. Do not present it as equivalent to a behavioural CAPTCHA.
-See `docs/SECURITY.md`.
+Friction, not proof of humanity: LLMs solve math/word/sequence, vision models
+solve shapes/code. Layer with rate limits, email verification, breached-
+password checks, monitoring. Never present as reCAPTCHA-equivalent. Details
+and residual risks: `docs/SECURITY.md`.
 
-## Optional: 2FA (TOTP)
+## Verify your work before saying done
 
-If the user wants two-factor login, use `src/totp.js` (Node) or
-`python/totp.py` — full guide in `docs/TWO-FACTOR.md`. Non-negotiables:
-generate the secret server-side (`generateTotpSecret`), show `otpauth://` URI
-+ text secret once at enrollment, store the secret **encrypted at rest**
-(JS: `encryptTotpSecret` with a separate `TOTP_ENCRYPTION_KEY` env var;
-Python: Fernet/KMS), store recovery codes **hashed only**, persist
-`lastUsedStep` from every successful `verifyTotp` (replay protection),
-rate-limit code attempts, and gate the session behind the code step-up.
-Never log secrets or codes.
+Run in the target project: its own tests/build, plus a manual pass —
+issue→solve→submit succeeds once, replay fails, wrong answer fails and
+consumes, expired/too-fast fail. In this repo: `npm test`,
+`python test/test_maptcha.py`, `python test/test_totp.py`,
+`python test/test_flask_example.py`, `python test/test_fastapi_example.py`,
+GUI demo `node examples/demo-server.js`.
 
-## Reference
+## Reference map
 
-- Human docs: `README.md`
-- API contract: `docs/API.md`
-- Framework examples: `examples/`
-- Copy-paste snippets: `templates/`
+`README.md` (overview) · `docs/INTEGRATION.md` (per-stack runnable steps) ·
+`docs/API.md` (contract + signatures) · `docs/CAPTCHA-TYPES.md` ·
+`docs/TWO-FACTOR.md` · `docs/SECURITY.md` · `docs/DEPENDENCIES.md` (zero
+runtime deps; dev-only: express/jsdom for tests, your redis/flask/fastapi/
+next in your project) · `examples/` (express-server.js, demo-server.js,
+nextjs-route.js, python-flask.py, python_fastapi.py) · `PROMPT.md` ·
+`scripts/ask.js` (setup wizard)

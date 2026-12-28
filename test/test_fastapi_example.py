@@ -15,7 +15,7 @@ except ImportError:
     raise SystemExit(0)
 
 spec = importlib.util.spec_from_file_location(
-    "fastapi_example", os.path.join(os.path.dirname(__file__), "..", "examples", "python-fastapi.py"))
+    "fastapi_example", os.path.join(os.path.dirname(__file__), "..", "examples", "python_fastapi.py"))
 mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
 

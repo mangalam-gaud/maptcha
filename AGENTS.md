@@ -13,4 +13,7 @@ with Maptcha in *any* project using this repo:
 
 Hard rules: never send the answer to the browser; verification is single-use and
 server-side only; never weaken the checks in `docs/SECURITY.md` to get green.
+Read `SKILL.md` **fully** before writing any maptcha code, and use only APIs
+listed in `docs/API.md` / `docs/TWO-FACTOR.md` — if a needed function is not
+listed there, it does not exist: stop and ask instead of inventing it.
 Universal equivalent lives in `CLAUDE.md` / `GEMINI.md` — same content, tool-specific entry.

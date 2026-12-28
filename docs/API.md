@@ -49,12 +49,43 @@ for another; omit on both sides for unbound challenges.
 A challenge is consumed by **any** verify attempt (right or wrong) — the client
 must fetch a fresh challenge per attempt. The widget's "New question" button does this.
 
-## Core functions
+## Core functions (exact signatures — these are the only ones that exist)
+
+JavaScript (`createMaptcha({ secret, store, ttlMs, minFillMs, powBits, bindIp, allowedTypes, issueLimit, verifyLimit })`):
 
 ```js
-await captcha.issue({ ip })                                   // -> { ok, challengeId, question, expiresAt, pow }
-await captcha.verify({ challengeId, answer, ip, powNonce })   // -> { ok } | { ok:false, reason }
+await captcha.issue({ ip, type = 'math', purpose = null })
+// -> { ok:true, challengeId, type, prompt, question, issuedAt, expiresAt, pow,
+//      svg? (code) | options? (word) | tiles? (shapes) }   // never includes answer
+//  | { ok:false, reason: 'rate_limited' | 'type_not_allowed' }
+
+await captcha.verify({ challengeId, answer, ip, powNonce, purpose = null })
+// -> { ok:true } | { ok:false, reason }   // consumes the challenge either way
 ```
 
-Python mirrors this: `captcha.issue(ip=…)`, `captcha.verify(challenge_id, answer, ip=…, pow_nonce=…)`,
-returning `challenge_id` / `pow_nonce` keys.
+Python (`Maptcha(secret=None, store=, ttl_s=300, min_fill_s=2.0, pow_bits=0, bind_ip=False, allowed_types=None, issue_limit=20, verify_limit=30)`):
+
+```python
+captcha.issue(ip=None, ctype="math", purpose=None)
+# -> {"ok": True, "challenge_id": ..., "type": ..., "prompt": ..., "question": ...,
+#     "issued_at": ..., "expires_at": ..., "pow": ...}   # (+ svg/options/tiles; never "answer")
+captcha.verify(challenge_id, answer, ip=None, pow_nonce=None, purpose=None)
+# -> {"ok": True} | {"ok": False, "reason": ...}
+```
+
+Store interface (implement both methods; `consume` must atomically remove):
+JS `set(id, record)` / `consume(id) -> record|null`; Python `set(cid, record)` /
+`consume(cid) -> record|None`. Records carry `expires_at`/`expiresAt` — the
+core enforces expiry on verify.
+
+## TOTP (2FA) functions
+
+See `docs/TWO-FACTOR.md` for the full guide. Exact names:
+JS `generateTotpSecret()`, `buildOtpAuthUri({secret, account, issuer, digits, period, algo})`,
+`verifyTotp(secret, code, { now, stepSeconds, digits, algo, window, lastUsedStep })` → `{ ok, step } | { ok:false, reason: 'invalid_format'|'wrong_code'|'replayed' }`,
+`generateRecoveryCodes(count)`, `hashRecoveryCode(code)`, `verifyRecoveryCode(code, hashes)`,
+`encryptTotpSecret(secret, key)`, `decryptTotpSecret(payload, key)`.
+Python (`python/totp.py`): `generate_totp_secret()`, `build_otpauth_uri(secret, account, issuer=None, ...)`,
+`verify_totp(secret, code, now=None, step_seconds=30, digits=6, algo='sha1', window=1, last_used_step=-1)`,
+`generate_recovery_codes(count)`, `hash_recovery_code(code)`, `verify_recovery_code(code, hashes)`.
+There is **no** QR generation, SMS, or email OTP in this repo.

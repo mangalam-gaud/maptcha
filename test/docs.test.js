@@ -1,0 +1,56 @@
+// Anti-drift guard: the guide/skill must keep naming the exact files and
+// APIs that exist, so an AI reading the repo cannot hallucinate from stale docs.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const ROOT = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
+const read = (p) => readFileSync(join(ROOT, p), 'utf8');
+
+const REQUIRED_FILES = [
+  'SKILL.md', 'PROMPT.md', 'README.md', 'AGENTS.md', 'CLAUDE.md', 'GEMINI.md',
+  'docs/API.md', 'docs/INTEGRATION.md', 'docs/SECURITY.md', 'docs/CAPTCHA-TYPES.md',
+  'docs/TWO-FACTOR.md', 'docs/DEPENDENCIES.md',
+  'src/core.js', 'src/challenges.js', 'src/font.js', 'src/store-memory.js',
+  'src/store-redis.js', 'src/express.js', 'src/node.js', 'src/next.js',
+  'src/widget.js', 'src/widget.css', 'src/totp.js',
+  'python/maptcha.py', 'python/totp.py',
+  'examples/express-server.js', 'examples/demo-server.js', 'examples/nextjs-route.js',
+  'examples/python-flask.py', 'examples/python_fastapi.py',
+  'templates/form.html', 'scripts/ask.js', 'logo.svg',
+];
+
+test('every file the guide tells agents to copy actually exists', () => {
+  for (const f of REQUIRED_FILES) assert.ok(existsSync(join(ROOT, f)), `missing: ${f}`);
+});
+
+test('SKILL.md names the exact core APIs an agent must use', () => {
+  const skill = read('SKILL.md');
+  for (const needle of [
+    'captcha.issue(', 'captcha.verify(', 'allowedTypes', 'purpose_mismatch',
+    'generateTotpSecret', 'verifyTotp', 'lastUsedStep', 'TOTP_ENCRYPTION_KEY',
+    'src/challenges.js', 'src/font.js', 'docs/TWO-FACTOR.md',
+  ]) assert.ok(skill.includes(needle), `SKILL.md missing: ${needle}`);
+});
+
+test('docs/API.md documents both captcha and TOTP signatures', () => {
+  const api = read('docs/API.md');
+  for (const needle of ['captcha.issue(', 'captcha.verify(', 'verifyTotp(', 'buildOtpAuthUri', 'purpose_mismatch']) {
+    assert.ok(api.includes(needle), `docs/API.md missing: ${needle}`);
+  }
+});
+
+test('no stale invented identifiers remain in the guide set', () => {
+  for (const f of ['SKILL.md', 'docs/INTEGRATION.md', 'examples/nextjs-route.js', 'README.md']) {
+    assert.ok(!read(f).includes('POST_VERIFY'), `${f} still contains invented POST_VERIFY`);
+    assert.ok(!read(f).includes('python-fastapi.py'), `${f} still references old hyphenated filename`);
+  }
+});
+
+test('INTEGRATION covers every stack heading', () => {
+  const guide = read('docs/INTEGRATION.md');
+  for (const needle of ['Express', 'Next.js', 'node:http', 'Flask', 'FastAPI', 'Redis', 'Troubleshooting']) {
+    assert.ok(guide.includes(needle), `INTEGRATION.md missing stack: ${needle}`);
+  }
+});

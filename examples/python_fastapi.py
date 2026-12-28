@@ -1,6 +1,6 @@
-"""Minimal FastAPI example. Run: pip install fastapi uvicorn && \
-set MAPTCHA_SECRET=… && uvicorn examples.python_fastapi:app --port 3000
-(File is named python-fastapi.py for repo symmetry; import via the loader in tests.)"""
+"""Minimal FastAPI example. Run: pip install fastapi uvicorn python-multipart && \
+set MAPTCHA_SECRET=… && uvicorn python_fastapi:app --app-dir examples --port 3000
+(Windows PowerShell: $env:MAPTCHA_SECRET='…' instead of set.)"""
 import os
 import sys
 

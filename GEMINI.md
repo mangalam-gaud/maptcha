@@ -3,6 +3,10 @@
 To install Maptcha as a captcha in a project, follow **`SKILL.md`** in this repo
 (also loadable from `.gemini/skills/maptcha/`).
 
+Read `SKILL.md` **fully** before writing any maptcha code, and use only APIs
+listed in `docs/API.md` / `docs/TWO-FACTOR.md` — if a needed function is not
+listed there, it does not exist: stop and ask instead of inventing it.
+
 Short version: ask the user for stack + captcha type (`math | sequence | code |
 word | shapes`) + proof-of-work + IP binding first (`PROMPT.md`), read
 `docs/SECURITY.md`, copy the adapter for their stack (`src/express.js`,

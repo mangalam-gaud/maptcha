@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.1
+- Guide rewrite for AI agents: complete `SKILL.md` (exact copy lists incl.
+  `challenges.js`/`font.js`, signature tables, error-reason map, "invent
+  nothing" rule), per-stack `docs/INTEGRATION.md` with runnable snippets,
+  expanded `docs/API.md`. Fixed Next example (missing `await`, invented
+  export), Windows static path in Express example, FastAPI example filename
+  (`python_fastapi.py`, uvicorn-importable). Anti-drift docs test added.
+
 ## 1.1.0
 - TOTP two-factor authentication: `src/totp.js` + `python/totp.py` (RFC 6238,
   verified against Appendix B vectors), recovery codes, AES-256-GCM secret

@@ -1,5 +1,6 @@
 // Minimal Express example. Run: npm i express && MAPTCHA_SECRET=… node examples/express-server.js
 import express from 'express';
+import { fileURLToPath } from 'node:url';
 import { createMaptcha } from '../src/core.js';
 import { createMemoryStore } from '../src/store-memory.js';
 import { maptchaRoutes, requireMaptcha } from '../src/express.js';
@@ -9,7 +10,7 @@ const app = express();
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
 app.use('/api/maptcha', maptchaRoutes(captcha, { purpose: 'signup' }));
-app.use('/static', express.static(new URL('../src', import.meta.url).pathname));
+app.use('/static', express.static(fileURLToPath(new URL('../src', import.meta.url))));
 
 const TYPES = ['math', 'sequence', 'code', 'word', 'shapes'];
 app.get('/', (req, res) => {
