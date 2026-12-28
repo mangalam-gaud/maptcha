@@ -9,5 +9,7 @@
 .maptcha-grid { display: grid; grid-template-columns: repeat(3, 64px); gap: .4rem; }
 .maptcha-grid [data-tile] { background: #f8fafc; border: 2px solid #cbd5e1; border-radius: .5rem; padding: .3rem; cursor: pointer; }
 .maptcha-grid [data-tile].is-selected { border-color: #1d4ed8; background: #eff6ff; }
+.maptcha-brand { flex-basis: 100%; margin: 0; font-size: .72rem; color: #64748b; }
+.maptcha-brand a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .maptcha-honeypot { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .maptcha * { transition: none; } }

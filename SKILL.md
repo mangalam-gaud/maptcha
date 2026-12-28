@@ -12,7 +12,8 @@ browser never receives it.
 ## What to do when asked to add a captcha
 
 0. **Ask the user first** — stack, captcha type, proof-of-work, IP binding,
-   single/multi-instance (see `PROMPT.md`; or run `node scripts/ask.js`).
+   single/multi-instance, and whether they also want **2FA (TOTP)**
+   (see `PROMPT.md`; or run `node scripts/ask.js`).
    Never silently pick: the type choice is the user's. Types (`docs/CAPTCHA-TYPES.md`):
    `math` | `sequence` | `code` (noisy SVG image) | `word` (pick the word) |
    `shapes` (3×3 image grid). Restrict issuance with `allowedTypes`.
@@ -54,6 +55,18 @@ determined bots (including LLM agents) can solve it. Layer it with rate
 limiting, email verification, breached-password checks, and monitoring on
 auth endpoints. Do not present it as equivalent to a behavioural CAPTCHA.
 See `docs/SECURITY.md`.
+
+## Optional: 2FA (TOTP)
+
+If the user wants two-factor login, use `src/totp.js` (Node) or
+`python/totp.py` — full guide in `docs/TWO-FACTOR.md`. Non-negotiables:
+generate the secret server-side (`generateTotpSecret`), show `otpauth://` URI
++ text secret once at enrollment, store the secret **encrypted at rest**
+(JS: `encryptTotpSecret` with a separate `TOTP_ENCRYPTION_KEY` env var;
+Python: Fernet/KMS), store recovery codes **hashed only**, persist
+`lastUsedStep` from every successful `verifyTotp` (replay protection),
+rate-limit code attempts, and gate the session behind the code step-up.
+Never log secrets or codes.
 
 ## Reference
 

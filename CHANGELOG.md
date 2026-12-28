@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0
+- TOTP two-factor authentication: `src/totp.js` + `python/totp.py` (RFC 6238,
+  verified against Appendix B vectors), recovery codes, AES-256-GCM secret
+  encryption helper, full guide in `docs/TWO-FACTOR.md`.
+- Widget gains a small “Secured by Maptcha” attribution line (opt out with
+  `data-attribution="false"`).
+
 ## 1.0.5
 - CI: install python-multipart (FastAPI forms); pin jsdom 24. No runtime changes since 1.0.4.
 

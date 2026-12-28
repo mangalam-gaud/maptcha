@@ -43,6 +43,10 @@ All types share expiry (5 min), single-use consumption, per-IP rate limits,
 a honeypot field, and a minimum-fill-time trap. Details:
 [`docs/CAPTCHA-TYPES.md`](docs/CAPTCHA-TYPES.md).
 
+**Also included: 2FA (TOTP)** — RFC 6238 authenticator codes with encrypted
+secret storage, replay protection, and single-use recovery codes
+(`src/totp.js` / `python/totp.py`). Guide: [`docs/TWO-FACTOR.md`](docs/TWO-FACTOR.md).
+
 ## Quick start
 
 ```bash
@@ -124,7 +128,7 @@ for agents/search engines once hosted.
 | `python/maptcha.py` | Python core (stdlib only) |
 | `examples/` | Runnable examples + GUI demo |
 | `docs/` | Security, types, API, integration, dependencies |
-| `test/` | `node --test` (23 tests incl. HTTP end-to-end) + Python tests |
+| `test/` | `node --test` (35 tests incl. HTTP end-to-end) + Python tests |
 
 ## Development
 

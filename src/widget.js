@@ -27,6 +27,7 @@ function build(root) {
       <div data-input></div>
       <button type="button" data-refresh>New question</button>
       <p data-error role="alert" hidden></p>
+      ${root.dataset.attribution === 'false' ? '' : '<p class="maptcha-brand">Secured by <a href="https://github.com/mangalam-gaud/maptcha" target="_blank" rel="noopener">Maptcha</a></p>'}
       <input name="maptcha_challenge_id" data-id type="hidden">
       <input name="maptcha_pow_nonce" data-pow type="hidden">
       <input name="maptcha_answer" data-answer type="hidden">

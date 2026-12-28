@@ -1,6 +1,6 @@
 {
   "name": "maptcha",
-  "version": "1.0.5",
+  "version": "1.1.0",
   "private": true,
   "description": "Self-hosted, dependency-free CAPTCHA. Server-generated challenges, HMAC-stored answers, single-use, expiring. Alternative to paid/third-party captchas.",
   "type": "module",
@@ -14,10 +14,11 @@
     "./next": "./src/next.js",
     "./widget": "./src/widget.js",
     "./challenges": "./src/challenges.js",
-    "./font": "./src/font.js"
+    "./font": "./src/font.js",
+    "./totp": "./src/totp.js"
   },
   "scripts": {
-    "test": "node --test test/core.test.js test/types.test.js test/e2e.test.js test/adapters.test.js test/playground.test.js test/next-real.test.js"
+    "test": "node --test test/core.test.js test/types.test.js test/e2e.test.js test/adapters.test.js test/playground.test.js test/next-real.test.js test/totp.test.js"
   },
   "engines": {
     "node": ">=18"
