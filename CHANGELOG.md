@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.5
+- Webapp: `scroll-margin-top` for anchored sections under the sticky header;
+  mobile nav wraps instead of disappearing; type table scrolls horizontally
+  on small screens instead of hiding columns; guide gains an on-page TOC.
+- Playground: shapes empty-submit is friendly validation (not a consumed
+  failure); TOTP demo submits on Enter with graceful WebCrypto-unavailable
+  handling; copy buttons actually select text when the Clipboard API fails.
+- Hero screenshot cropped to the demo form and relabeled (no localhost text);
+  DOM tests now cover word/shapes/code/TOTP/copy paths in jsdom.
+
 ## 1.2.4
 - Webapp premium polish: restrained product UI (system sans, slate palette,
   rectangular controls), real demo screenshot in a browser frame in the hero,

@@ -20,8 +20,16 @@
 <main class="guide">
   <h1>Guide</h1>
   <p>Everything you need: deploy this site, install Maptcha in your AI agent, and put a captcha on your forms.</p>
+  <nav aria-label="On this page"><ul>
+    <li><a href="#deploy">1. Deploy this website</a></li>
+    <li><a href="#agents">2. Install Maptcha in your AI agent</a></li>
+    <li><a href="#integrate">3. Integrate it yourself (no AI)</a></li>
+    <li><a href="#checklist">4. Production checklist</a></li>
+    <li><a href="#troubleshooting">5. Troubleshooting</a></li>
+    <li><a href="#twofactor">6. Two-factor authentication (TOTP)</a></li>
+  </ul></nav>
 
-  <h2>1. Deploy this website</h2>
+  <h2 id="deploy">1. Deploy this website</h2>
   <p>Static files only: no build step, no backend, no environment variables.</p>
   <p>One command after a one-time <code>netlify login</code>: from the repo root run <code>scripts/deploy-netlify.ps1</code> (Windows) or <code>scripts/deploy-netlify.sh</code> (macOS/Linux).</p>
   <h3>Netlify (drag &amp; drop)</h3>
@@ -38,7 +46,7 @@
   </ol>
   <div class="callout"><strong>SEO/agent files included:</strong> <code>robots.txt</code>, <code>sitemap.xml</code> and <code>llms.txt</code> are in the <code>webapp/</code> folder and deploy with the site.</div>
 
-  <h2>2. Install Maptcha in your AI agent</h2>
+  <h2 id="agents">2. Install Maptcha in your AI agent</h2>
   <p>Clone the repo into your agent's skills folder, then ask it to add a captcha. It will read <code>SKILL.md</code> and ask your choices first.</p>
   <ul>
     <li><strong>Claude Code:</strong> <code>git clone https://github.com/mangalam-gaud/maptcha.git ~/.claude/skills/maptcha</code> (per-project: <code>.claude/skills/maptcha</code>)</li>
@@ -50,7 +58,7 @@
   <p>Windows PowerShell: replace <code>~/</code> with <code>$HOME\</code>.</p>
   <p>Prefer asking questions yourself, terminal-style? Run <code>node scripts/ask.js</code>: it asks stack, type, proof-of-work and IP binding, then prints your config.</p>
 
-  <h2>3. Integrate it yourself (no AI)</h2>
+  <h2 id="integrate">3. Integrate it yourself (no AI)</h2>
   <ol>
     <li>Set the secret: <code>export MAPTCHA_SECRET="$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")"</code> (≥32 chars, server env only).</li>
     <li>Copy the adapter for your stack: <code>src/express.js</code>, <code>src/next.js</code>, <code>src/node.js</code>, or <code>python/maptcha.py</code>: plus <code>src/core.js</code> / the Python file as-is. Zero dependencies to install.</li>
@@ -60,7 +68,7 @@
     <li>Run the tests: <code>node --test test/</code> and <code>python test/test_maptcha.py</code>.</li>
   </ol>
 
-  <h2>4. Production checklist</h2>
+  <h2 id="checklist">4. Production checklist</h2>
   <ul>
     <li>TLS everywhere; challenges behind HTTPS only.</li>
     <li>Multi-instance? Use a Redis store (interface in <code>docs/SECURITY.md</code>): the in-memory store is single-process.</li>
@@ -68,14 +76,14 @@
     <li>Log verification failures; alert on spikes. Read the full model: <a href="https://github.com/mangalam-gaud/maptcha/blob/main/docs/SECURITY.md" target="_blank" rel="noopener">docs/SECURITY.md</a>.</li>
   </ul>
 
-  <h2>5. Troubleshooting</h2>
+  <h2 id="troubleshooting">5. Troubleshooting</h2>
   <ul>
     <li><strong><code>type_not_allowed</code></strong>: the server's <code>allowedTypes</code> doesn't include the requested type.</li>
     <li><strong><code>not_found</code> on verify</strong>: challenges are single-use and expire in 5 minutes; fetch a new one.</li>
     <li><strong><code>too_fast</code></strong>: submitted under 2 seconds. Fetch a new challenge and take your time.</li>
     <li><strong>App refuses to start</strong>: <code>MAPTCHA_SECRET</code> is missing or under 32 characters. That's deliberate (fail closed).</li>
   </ul>
-  <h2>6. Two-factor authentication (TOTP)</h2>
+  <h2 id="twofactor">6. Two-factor authentication (TOTP)</h2>
   <p>Add authenticator-app codes on top of your login. Required components:</p>
   <ol>
     <li><strong>Authenticator app</strong> on the user's phone (Google Authenticator, Authy, 1Password, Bitwarden…).</li>

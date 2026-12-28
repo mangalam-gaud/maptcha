@@ -51,6 +51,7 @@ function drawCode(code) {
   c.setAttribute('aria-label', 'Security code image. If you cannot read it, pick the Math tab instead.');
   c.width = 280; c.height = 90;
   const ctx = c.getContext('2d');
+  if (!ctx) { visualEl.appendChild(c); return; }
   ctx.fillStyle = '#F8FAF8'; ctx.fillRect(0, 0, c.width, c.height);
   ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 1.5;
   for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(0, rnd(0, 90)); ctx.lineTo(280, rnd(0, 90)); ctx.stroke(); }
@@ -131,6 +132,11 @@ function givenAnswer() {
 $('#play-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const elapsed = Date.now() - startedAt;
+  if (currentType === 'shapes' && !shapeAnswer) {
+    resultEl.textContent = 'Select at least one image, then verify.';
+    resultEl.className = 'play-result bad';
+    return;
+  }
   const given = givenAnswer();
   const norm = (s) => (currentType === 'code' ? String(s).toUpperCase().replace(/\s/g, '') : String(s).trim().toLowerCase().replace(/[,\s]/g, ''));
   const ok = currentType === 'shapes'
@@ -224,8 +230,14 @@ function totpNewSecret() {
   totpTick();
 }
 $('#totp-new')?.addEventListener('click', totpNewSecret);
-$('#totp-verify')?.addEventListener('click', async () => {
+$('#totp-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
   const out = $('#totp-result');
+  if (!crypto?.subtle) {
+    out.textContent = 'WebCrypto is unavailable in this browser context (needs HTTPS or localhost). The code above is still live.';
+    out.className = 'play-result bad';
+    return;
+  }
   const given = $('#totp-input').value.replace(/\s/g, '');
   const secretBytes = b32decode(totpSecretB32);
   const step = Math.floor(Date.now() / 1000 / 30);
@@ -246,7 +258,21 @@ if ($('#totp-secret')) { totpNewSecret(); setInterval(totpTick, 1000); }
 // Copy buttons
 $$('[data-copy]').forEach((btn) => btn.addEventListener('click', async () => {
   const target = document.getElementById(btn.dataset.copy);
-  try { await navigator.clipboard.writeText(target.textContent.trim()); btn.textContent = 'Copied'; }
-  catch { btn.textContent = 'Select & copy'; }
+  const text = target.textContent.trim();
+  try {
+    await navigator.clipboard.writeText(text);
+    btn.textContent = 'Copied';
+  } catch {
+    // Clipboard API unavailable (non-secure context): select the text so the
+    // user can copy it manually, and say so honestly if even that fails.
+    try {
+      const range = document.createRange();
+      range.selectNodeContents(target);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      btn.textContent = document.execCommand?.('copy') ? 'Copied' : 'Selected — press Ctrl+C';
+    } catch { btn.textContent = 'Copy manually'; }
+  }
   setTimeout(() => { btn.textContent = 'Copy'; }, 1600);
 }));

@@ -72,3 +72,60 @@ test('playground: wrong answer shows a failure message (not erased)', { skip: !h
   const result = dom.window.document.querySelector('#play-result');
   assert.match(result.textContent, /Not quite/, `result was: "${result.textContent}"`);
 });
+
+const clickTab = (type) => dom.window.document.querySelector(`[data-type="${type}"]`).click();
+const skipOpts = { skip: !hasWebapp && 'webapp/ folder absent from this checkout' };
+
+test('playground: word type renders radio options and answers', skipOpts, async () => {
+  clickTab('word');
+  await sleep(100);
+  const doc = dom.window.document;
+  const radios = doc.querySelectorAll('input[name="word-pick"]');
+  assert.equal(radios.length, 6);
+  radios[0].checked = true;
+  radios[0].dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+  await sleep(2100); // timing trap
+  doc.querySelector('#play-form').dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+  await sleep(150);
+  const text = doc.querySelector('#play-result').textContent;
+  assert.match(text, /Verified|Not quite/, `result was: "${text}"`);
+});
+
+test('playground: shapes empty submit is a friendly validation, tiles toggle', skipOpts, async () => {
+  clickTab('shapes');
+  await sleep(100);
+  const doc = dom.window.document;
+  const tiles = doc.querySelectorAll('[data-tile]');
+  assert.equal(tiles.length, 9);
+  doc.querySelector('#play-form').dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true })); // empty selection → guidance, not a consumed failure
+  await sleep(150);
+  assert.match(doc.querySelector('#play-result').textContent, /Select at least one/);
+  tiles[0].click();
+  assert.equal(tiles[0].getAttribute('aria-pressed'), 'true');
+});
+
+test('playground: code type renders a canvas', skipOpts, async () => {
+  clickTab('code');
+  await sleep(150);
+  assert.ok(dom.window.document.querySelector('#play-visual canvas'), 'canvas missing');
+  assert.match(dom.window.document.querySelector('#play-prompt').textContent, /characters/);
+});
+
+test('totp demo: secret shown, wrong code handled gracefully', skipOpts, async () => {
+  const doc = dom.window.document;
+  const secret = doc.querySelector('#totp-secret').textContent;
+  assert.match(secret, /^[A-Z2-7 ]{20,}$/, `secret was: "${secret}"`);
+  doc.querySelector('#totp-input').value = '000000';
+  doc.querySelector('#totp-form').dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+  await sleep(300);
+  const text = doc.querySelector('#totp-result').textContent;
+  assert.match(text, /Wrong|WebCrypto|Verified/, `result was: "${text}"`);
+});
+
+test('copy buttons: fallback engages when clipboard is unavailable', skipOpts, async () => {
+  const doc = dom.window.document;
+  const btn = doc.querySelector('[data-copy]');
+  btn.click();
+  await sleep(150);
+  assert.notEqual(btn.textContent, 'Copy', 'button should show Copied/Selected/fallback state');
+});

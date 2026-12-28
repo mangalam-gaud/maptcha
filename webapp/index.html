@@ -54,8 +54,8 @@
       </ul>
     </div>
     <figure class="shot-frame">
-      <div class="shot-bar" aria-hidden="true"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="shot-url">localhost:3000 — live demo</span></div>
-      <img src="/screenshot.png" alt="Maptcha demo form showing a math challenge" width="1100" height="580">
+      <div class="shot-bar" aria-hidden="true"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="shot-url">Maptcha demo form</span></div>
+      <img src="/screenshot.png" alt="Maptcha demo form showing a math challenge" width="620" height="460">
     </figure>
   </section>
 
@@ -198,11 +198,11 @@ result = captcha.verify(challenge_id, answer, ip=request.remote_addr)</code></pr
       <button type="button" class="btn btn-ghost" id="totp-new">New secret</button></p>
       <p>Current code: <strong id="totp-now" class="totp-now">------</strong>
       <span id="totp-countdown" class="play-timer"></span></p>
-      <div class="play-row">
+      <form id="totp-form" class="play-row">
         <label class="skip" for="totp-input">6-digit code</label>
-        <input id="totp-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="80" placeholder="Enter the 6-digit code">
-        <button type="button" class="btn btn-accent" id="totp-verify">Verify</button>
-      </div>
+        <input id="totp-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Enter the 6-digit code">
+        <button type="submit" class="btn btn-accent" id="totp-verify">Verify</button>
+      </form>
       <p id="totp-result" class="play-result" role="status" aria-live="polite"></p>
       <p><small>Browser demo only — in production the secret is generated and checked on your server, stored encrypted, and each code is single-use. Paste the key above into your authenticator app to try for real.</small></p>
     </div>
