@@ -5,8 +5,8 @@
 <h1 align="center">Maptcha</h1>
 
 <p align="center">
-  <strong>Self-hosted CAPTCHA. Zero dependencies. No vendor, no tracking.</strong><br>
-  Five challenge types · server-side verification · installable by any AI agent
+  <strong>Self-hosted CAPTCHA + 2FA. Zero dependencies. No vendor, no tracking.</strong><br>
+  Five captcha types · TOTP two-factor login · any AI agent can install it
 </p>
 
 <p align="center">
@@ -20,47 +20,41 @@
 ---
 
 Maptcha replaces paid third-party captchas (reCAPTCHA, hCaptcha) with a
-challenge that lives entirely on your server. The server generates the
-question, stores only an **HMAC of the answer**, and checks it on submit —
-the answer never reaches the browser.
+challenge that lives entirely on your server, and adds authenticator-app
+two-factor login (TOTP) on the same zero-dependency cores.
 
-```text
-browser ──POST /challenge──▶ server ──question + id──▶ browser
-browser ──form + answer──▶ server ──consume (single-use) + compare HMAC──▶ accept / reject
-```
-
-## Types
-
-| Type | Task | JS needed |
-|---|---|---|
-| `math` | “17 + 25 = ?” | No |
-| `sequence` | “3, 7, 11, 15, ?” | No |
-| `code` | Type the noisy SVG code image | No |
-| `word` | Pick the word matching a clue | Widget |
-| `shapes` | Select all matching tiles | Yes |
-
-All types share expiry (5 min), single-use consumption, per-IP rate limits,
-a honeypot field, and a minimum-fill-time trap. Details:
-[`docs/CAPTCHA-TYPES.md`](docs/CAPTCHA-TYPES.md).
-
-**Also included: 2FA (TOTP)** — RFC 6238 authenticator codes with encrypted
-secret storage, replay protection, and single-use recovery codes
-(`src/totp.js` / `python/totp.py`). Guide: [`docs/TWO-FACTOR.md`](docs/TWO-FACTOR.md).
-
-## Quick start
+## Try it (30 seconds)
 
 ```bash
 git clone https://github.com/mangalam-gaud/maptcha.git
 cd maptcha
-node examples/demo-server.js   # GUI demo → http://localhost:3000
+node examples/demo-server.js   # GUI demo → http://localhost:3000  (all 5 captcha types)
 ```
+
+Setup questionnaire instead? `node scripts/ask.js` asks stack, type,
+proof-of-work and 2FA choices, then prints your config.
+
+## Use it with your AI agent
+
+Copy this prompt into your agent (Claude Code, Codex, OpenCode, Gemini CLI,
+Cursor, Copilot — or any chat agent with this repo linked):
+
+```text
+Use the Maptcha skill in this repo (SKILL.md). Ask me the setup questions in
+PROMPT.md first (stack, captcha type, proof-of-work, IP binding, 2FA yes/no),
+then install Maptcha following SKILL.md + docs/INTEGRATION.md exactly.
+Do not invent APIs that are not listed in docs/API.md.
+```
+
+Per-agent clone commands, Windows variants, and the universal fallback:
+see the **Guides** below (`AGENTS.md` / `CLAUDE.md` / `GEMINI.md` in this repo
+are picked up automatically by their respective tools).
+
+## Quick start (manual)
 
 ```bash
-# Server secret (≥32 random chars, server env only — never commit a real value)
 export MAPTCHA_SECRET="$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")"
 ```
-
-**Node (Express):**
 
 ```js
 import { createMaptcha } from 'maptcha';
@@ -71,12 +65,8 @@ const captcha = createMaptcha({ store: createMemoryStore(), powBits: 14 });
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.use('/api/maptcha', maptchaRoutes(captcha, { purpose: 'signup' }));
-app.post('/signup', requireMaptcha(captcha, { purpose: 'signup' }), signupHandler); // verify first, then logic
+app.post('/signup', requireMaptcha(captcha, { purpose: 'signup' }), signupHandler);
 ```
-
-**Python:** copy `python/maptcha.py` — `captcha.issue(ip, ctype)` /
-`captcha.verify(...)`. Example: [`examples/python-flask.py`](examples/python-flask.py).
-Next.js: `src/next.js`. Plain `node:http`: `src/node.js`.
 
 ```html
 <link rel="stylesheet" href="/maptcha/widget.css">
@@ -84,60 +74,35 @@ Next.js: `src/next.js`. Plain `node:http`: `src/node.js`.
 <script type="module" src="/maptcha/widget.js"></script>
 ```
 
-## Use with your AI agent
+Python, Next.js, plain `node:http`, FastAPI: exact steps in the guides below.
 
-Maptcha ships a skill plus an entrypoint for every major agent. Clone it where
-your agent looks for skills, then ask it to add a captcha — it will ask which
-type you want first ([`PROMPT.md`](PROMPT.md)).
+## Guides
 
-| Agent | Install |
+| Guide | Covers |
 |---|---|
-| Claude Code | `git clone … ~/.claude/skills/maptcha` |
-| OpenCode | `git clone … .agents/skills/maptcha` |
-| Codex | `git clone … ~/.codex/skills/maptcha` |
-| Gemini CLI | `git clone … ~/.muse/skills/maptcha` |
-| Cursor · Copilot · ChatGPT · Gemini web | Clone anywhere; point the agent at [`SKILL.md`](SKILL.md) + [`PROMPT.md`](PROMPT.md) |
+| [`docs/INTEGRATION.md`](docs/INTEGRATION.md) | Step-by-step setup per stack (Express, Next.js, node:http, Flask, FastAPI), widget, Redis, troubleshooting |
+| [`docs/TWO-FACTOR.md`](docs/TWO-FACTOR.md) | 2FA/TOTP: required components, enrollment + login flows, recovery codes, security rules |
+| [`docs/API.md`](docs/API.md) | Wire contract and exact JS/Python function signatures |
+| [`docs/CAPTCHA-TYPES.md`](docs/CAPTCHA-TYPES.md) | The five types compared — pick by surface |
+| [`docs/SECURITY.md`](docs/SECURITY.md) | Threat model, honest limits, production checklist |
+| [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) | Measured throughput per type + how to reproduce |
+| [`docs/DEPENDENCIES.md`](docs/DEPENDENCIES.md) | What you install (nothing at runtime) and what stays in your project |
+| [`SKILL.md`](SKILL.md) | The agent skill — the full instructions an AI follows |
+| [`PROMPT.md`](PROMPT.md) | The copy-paste prompt shown above, with the setup questions |
 
-Full per-agent commands (incl. Windows): see [`AGENTS.md`](AGENTS.md) /
-[`CLAUDE.md`](CLAUDE.md) / [`GEMINI.md`](GEMINI.md) in this repo.
-
-Prefer a terminal questionnaire? `node scripts/ask.js` asks stack, type,
-proof-of-work and IP-binding, then prints your config.
-
-## Security
-
-- Answer stored only as `HMAC-SHA256(MAPTCHA_SECRET, challengeId + ":" + answer)`
-- Single-use (consumed on first verify attempt), 5-minute expiry, timing-safe compare
-- Fail-closed: refuses to start with a missing/short secret
-- Optional proof-of-work and IP binding for auth endpoints
-
-Maptcha is bot **friction**, not proof of humanity — layer it with rate limits
-and email verification. Full model: [`docs/SECURITY.md`](docs/SECURITY.md).
-
-Website: the static site source lives in `webapp/` (git-ignored; deploy that
-folder by drag-and-drop to Netlify or `vercel webapp` — see `webapp/guide.html`
-after your first deploy). It ships `robots.txt`, `sitemap.xml`, and `llms.txt`
-for agents/search engines once hosted.
-
-## Layout
-
-| Path | What |
-|---|---|
-| `SKILL.md`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` | Agent skill + per-tool entrypoints |
-| `src/` | Node core, 5 generators, SVG font, widget, adapters |
-| `python/maptcha.py` | Python core (stdlib only) |
-| `examples/` | Runnable examples + GUI demo |
-| `docs/` | Security, types, API, integration, dependencies |
-| `test/` | `node --test` (35 tests incl. HTTP end-to-end) + Python tests |
+Website source lives in `webapp/` (git-ignored, deployed separately):
+`scripts/deploy-netlify.ps1` / `.sh` deploy it in one command after a one-time
+`netlify login`.
 
 ## Development
 
 ```bash
-node --test test/
-python test/test_maptcha.py
+npm test                          # JS suite
+python test/test_maptcha.py       # Python captcha suite
+python test/test_totp.py          # Python 2FA suite
 ```
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`CHANGELOG.md`](CHANGELOG.md) ·
+[`CONTRIBUTING.md`](CONTRIBUTING.md) · [`CHANGELOG.md`](CHANGELOG.md) ·
 [`SECURITY.md`](SECURITY.md)
 
 ## License
