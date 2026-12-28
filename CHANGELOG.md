@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+- Redis Lua eval now supports both node-redis (object form) and ioredis
+  (positional form); caught by the live-Redis CI job. v1.2.0 superseded.
+
 ## 1.2.0
 - Shared Redis rate limiters (`createRedisRateLimiter` / `RedisRateLimiter`)
   with injectable limiters in both cores; live-Redis integration tests in CI
