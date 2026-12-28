@@ -95,12 +95,14 @@ export function createMaptcha(options = {}) {
       throw new Error('maptcha: MAPTCHA_SECRET is a repeating pattern; generate 32 random bytes instead');
     }
   }
-  const issueLimiter = createRateLimiter({ limit: options.issueLimit ?? DEFAULTS.issueLimit, windowMs: DEFAULTS.issueWindowMs, now });
-  const verifyLimiter = createRateLimiter({ limit: options.verifyLimit ?? DEFAULTS.verifyLimit, windowMs: DEFAULTS.verifyWindowMs, now });
+  // Injectable limiters ({ check(key) -> bool|Promise<bool> }) for shared
+  // (e.g. Redis) limiting across instances; defaults are per-process.
+  const issueLimiter = options.issueLimiter ?? createRateLimiter({ limit: options.issueLimit ?? DEFAULTS.issueLimit, windowMs: DEFAULTS.issueWindowMs, now });
+  const verifyLimiter = options.verifyLimiter ?? createRateLimiter({ limit: options.verifyLimit ?? DEFAULTS.verifyLimit, windowMs: DEFAULTS.verifyWindowMs, now });
 
   async function issue({ ip, type = 'math', purpose = null } = {}) {
     if (!allowedTypes.includes(type)) return { ok: false, reason: 'type_not_allowed' };
-    if (ip && !issueLimiter.check(`issue:${ip}`)) {
+    if (ip && !(await issueLimiter.check(`issue:${ip}`))) {
       return { ok: false, reason: 'rate_limited' };
     }
     const challengeId = randomBytes(16).toString('hex');
@@ -131,7 +133,7 @@ export function createMaptcha(options = {}) {
 
   async function verify({ challengeId, answer, ip, powNonce, purpose = null } = {}) {
     if (!challengeId || typeof challengeId !== 'string') return { ok: false, reason: 'invalid' };
-    if (ip && !verifyLimiter.check(`verify:${ip}`)) return { ok: false, reason: 'rate_limited' };
+    if (ip && !(await verifyLimiter.check(`verify:${ip}`))) return { ok: false, reason: 'rate_limited' };
     // Consume first: single-use even on failure, so answers cannot be brute-forced.
     const record = await store.consume(challengeId);
     if (!record) return { ok: false, reason: 'not_found' };

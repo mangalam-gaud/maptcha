@@ -1,7 +1,22 @@
-// Redis store for multi-instance production. Uses YOUR redis client
-// (node-redis or ioredis — both expose set/getDel/eval); maptcha itself
-// stays dependency-free. consume() uses GETDEL (Redis ≥6.2) when available
-// for atomic single-use, falling back to EVAL, then get+del (best-effort).
+// Redis store + shared rate limiter for multi-instance production. Uses YOUR
+// redis client (node-redis or ioredis — both expose set/getDel/eval);
+// maptcha itself stays dependency-free. consume() is atomic (GETDEL or Lua).
+
+/**
+ * Shared rate limiter over Redis: atomic INCR + PEXPIRE via Lua.
+ * check(key) -> Promise<boolean> (true = allowed). Plug into createMaptcha
+ * as { issueLimiter, verifyLimiter } for correct multi-instance limits.
+ */
+export function createRedisRateLimiter({ client, limit, windowMs, keyPrefix = 'maptcha:rl:' } = {}) {
+  if (!client || !limit || !windowMs) throw new Error('maptcha: createRedisRateLimiter requires { client, limit, windowMs }');
+  const script = 'local c=redis.call("INCR",KEYS[1]); if c==1 then redis.call("PEXPIRE",KEYS[1],ARGV[1]); end; return c';
+  return {
+    async check(key) {
+      const count = Number(await client.eval(script, 1, `${keyPrefix}${key}`, String(windowMs)));
+      return count <= limit;
+    },
+  };
+}
 export function createRedisStore({ client, keyPrefix = 'maptcha:', now = () => Date.now() } = {}) {
   if (!client) throw new Error('maptcha: createRedisStore requires a redis client (e.g. from `redis` or `ioredis`)');
   const key = (id) => `${keyPrefix}${id}`;

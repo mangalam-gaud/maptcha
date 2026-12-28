@@ -1,10 +1,15 @@
 {
   "name": "maptcha",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "private": true,
   "description": "Self-hosted, dependency-free CAPTCHA. Server-generated challenges, HMAC-stored answers, single-use, expiring. Alternative to paid/third-party captchas.",
   "type": "module",
   "license": "MIT",
+  "author": "Mangalam Gaud",
+  "homepage": "https://github.com/mangalam-gaud/maptcha",
+  "repository": { "type": "git", "url": "git+https://github.com/mangalam-gaud/maptcha.git" },
+  "bugs": { "url": "https://github.com/mangalam-gaud/maptcha/issues" },
+  "keywords": ["captcha", "2fa", "totp", "self-hosted", "recaptcha-alternative", "ai-skill"],
   "exports": {
     ".": "./src/core.js",
     "./store-memory": "./src/store-memory.js",
@@ -18,7 +23,7 @@
     "./totp": "./src/totp.js"
   },
   "scripts": {
-    "test": "node --test test/core.test.js test/types.test.js test/e2e.test.js test/adapters.test.js test/playground.test.js test/next-real.test.js test/totp.test.js test/docs.test.js"
+    "test": "node --test test/core.test.js test/types.test.js test/e2e.test.js test/adapters.test.js test/playground.test.js test/next-real.test.js test/totp.test.js test/docs.test.js test/redis-live.test.js"
   },
   "engines": {
     "node": ">=18"
@@ -37,6 +42,7 @@
   ],
   "devDependencies": {
     "express": "^5.3.0",
-    "jsdom": "^24.1.3"
+    "jsdom": "^24.1.3",
+    "redis": "^6.4.0"
   }
 }

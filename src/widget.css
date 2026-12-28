@@ -2,7 +2,7 @@
 .maptcha-prompt { font-weight: 600; flex-basis: 100%; margin: 0; }
 .maptcha-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .maptcha [data-text] { padding: .4rem .5rem; font: inherit; min-width: 8rem; }
-.maptcha [data-refresh] { font: inherit; background: none; border: 1px solid currentColor; border-radius: .375rem; padding: .35rem .6rem; cursor: pointer; }
+.maptcha [data-refresh], .maptcha [data-fallback] { font: inherit; background: none; border: 1px solid currentColor; border-radius: .375rem; padding: .35rem .6rem; cursor: pointer; }
 .maptcha :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .maptcha [data-error] { color: #b3261e; flex-basis: 100%; margin: 0; }
 .maptcha-chip { border: 1px solid currentColor; border-radius: 999px; padding: .3rem .7rem; cursor: pointer; margin-right: .4rem; display: inline-block; }

@@ -42,7 +42,7 @@ Use when the phone is lost: `verifyRecoveryCode(code, user.recoveryHashes)` → 
 - Rate-limit verification per user *and* IP; codes are 6 digits — throttling is the brute-force defence.
 - Recovery codes are single-use and stored as hashes only (`hashRecoveryCode`).
 - Losing `TOTP_ENCRYPTION_KEY` = all enrolled users must re-enroll. Back it up like a database key; rotating it requires decrypt→re-encrypt of stored secrets.
-- Python note: AES-GCM isn't in the stdlib — encrypt with `cryptography`'s Fernet or your cloud KMS. Never roll your own cipher.
+- Python note: AES-GCM isn't in the stdlib — `python/totp.py` provides `encrypt_totp_secret()/decrypt_totp_secret()` backed by `cryptography`'s Fernet (lazy import; `pip install cryptography`), or use your cloud KMS. Never roll your own cipher.
 
 ## Quick snippets
 

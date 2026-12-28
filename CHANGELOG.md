@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.0
+- Shared Redis rate limiters (`createRedisRateLimiter` / `RedisRateLimiter`)
+  with injectable limiters in both cores; live-Redis integration tests in CI
+  (real Redis service) for store + limiter.
+- Python Fernet helpers for TOTP secret encryption (`encrypt_totp_secret`).
+- Widget accessibility fallback: code/shapes challenges offer "Use a math
+  question instead".
+- `scripts/bench.mjs` + `docs/PERFORMANCE.md` (measured reference numbers);
+  one-command Netlify deploy scripts; npm package metadata completed
+  (still `private` until the owner claims the name with `npm publish`).
+
 ## 1.1.1
 - Guide rewrite for AI agents: complete `SKILL.md` (exact copy lists incl.
   `challenges.js`/`font.js`, signature tables, error-reason map, "invent

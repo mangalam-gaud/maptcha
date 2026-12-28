@@ -124,10 +124,14 @@ parsing (pip install fastapi httpx python-multipart in dev). Run:
 ## 6. Multi-instance (Redis)
 
 JS: `createRedisStore({ client })` from `src/store-redis.js` with your
-`redis`/`ioredis` client. Python: `RedisStore(client)` with your `redis-py`
-client (`getdel` required — Redis ≥6.2; the store fails closed otherwise).
-The in-memory store and rate limiters are per-process: without Redis,
-challenges don't survive across instances.
+`redis`/`ioredis` client, plus `createRedisRateLimiter({ client, limit, windowMs })`
+passed as `{ issueLimiter, verifyLimiter }` for shared limits.
+Python: `RedisStore(client)` + `RedisRateLimiter(client, limit, window_s)`
+passed as `issue_limiter=`/`verify_limiter=` (`getdel` required — Redis ≥6.2;
+the store fails closed otherwise). The in-memory store and rate limiters are
+per-process: without Redis, challenges don't survive across instances and
+limits multiply per instance. Client contract is integration-tested against a
+real Redis in CI (`test/redis-live.test.js`, `test/test_redis_live.py`).
 
 ## 7. Form side (all stacks, identical contract)
 

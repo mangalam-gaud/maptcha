@@ -95,3 +95,26 @@ def hash_recovery_code(code) -> str:
 def verify_recovery_code(code, stored_hashes) -> bool:
     given = hash_recovery_code(code)
     return any(hmac.compare_digest(given, str(stored)) for stored in stored_hashes)
+
+
+# --- At-rest encryption via Fernet (optional `cryptography` dependency) ---
+# Key: a Fernet key (44-char base64, 32 bytes) from TOTP_ENCRYPTION_KEY.
+# Imported lazily so the stdlib-only core never requires it until used.
+def encrypt_totp_secret(secret_b32, fernet_key) -> str:
+    try:
+        from cryptography.fernet import Fernet
+    except ImportError as exc:
+        raise RuntimeError(
+            "encrypt_totp_secret requires the 'cryptography' package: pip install cryptography"
+        ) from exc
+    return Fernet(fernet_key).encrypt(str(secret_b32).encode()).decode()
+
+
+def decrypt_totp_secret(payload, fernet_key) -> str:
+    try:
+        from cryptography.fernet import Fernet
+    except ImportError as exc:
+        raise RuntimeError(
+            "decrypt_totp_secret requires the 'cryptography' package: pip install cryptography"
+        ) from exc
+    return Fernet(fernet_key).decrypt(str(payload).encode()).decode()

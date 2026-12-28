@@ -19,13 +19,14 @@ async function solvePow(challengeId, salt, bits) {
 }
 
 function build(root) {
-  const type = root.dataset.type || 'math';
+  let currentType = root.dataset.type || 'math';
   root.innerHTML = `
-    <div class="maptcha" data-type="${type}">
+    <div class="maptcha" data-type="${currentType}">
       <p class="maptcha-prompt" data-prompt>Loading security question…</p>
       <div data-visual></div>
       <div data-input></div>
       <button type="button" data-refresh>New question</button>
+      <button type="button" data-fallback hidden>Use a math question instead</button>
       <p data-error role="alert" hidden></p>
       ${root.dataset.attribution === 'false' ? '' : '<p class="maptcha-brand">Secured by <a href="https://github.com/mangalam-gaud/maptcha" target="_blank" rel="noopener">Maptcha</a></p>'}
       <input name="maptcha_challenge_id" data-id type="hidden">
@@ -40,6 +41,8 @@ function build(root) {
   const powInput = root.querySelector('[data-pow]');
   const answerHidden = root.querySelector('[data-answer]');
   const error = root.querySelector('[data-error]');
+  const fallbackBtn = root.querySelector('[data-fallback]');
+  fallbackBtn.addEventListener('click', () => { currentType = 'math'; load(); });
 
   async function load() {
     error.hidden = true;
@@ -52,7 +55,7 @@ function build(root) {
       const res = await fetch(`${root.dataset.endpoint || '/api/maptcha'}/challenge`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ type }),
+        body: JSON.stringify({ type: currentType }),
         credentials: 'same-origin',
       });
       if (!res.ok) throw new Error('challenge failed');
@@ -78,6 +81,8 @@ function build(root) {
   }
 
   function render(data) {
+    // Accessibility fallback: visual-only types always offer a text alternative.
+    fallbackBtn.hidden = !(data.type === 'code' || data.type === 'shapes');
     if (data.type === 'code' && data.svg) {
       visual.innerHTML = data.svg; // SVG pixels only; answer is not in the DOM text
       textInput('text');

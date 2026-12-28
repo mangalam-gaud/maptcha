@@ -265,6 +265,20 @@ class RedisStore:
         return _json.loads(raw) if raw else None
 
 
+class RedisRateLimiter:
+    """Shared rate limiter over Redis (atomic INCR+PEXPIRE via Lua).
+    check(key) -> bool. Pass as issue_limiter=/verify_limiter= to Maptcha."""
+
+    def __init__(self, client, limit, window_s, key_prefix="maptcha:rl:"):
+        self.client, self.limit, self.window_s = client, limit, window_s
+        self.key_prefix = key_prefix
+
+    def check(self, key) -> bool:
+        script = "local c=redis.call('INCR',KEYS[1]); if c==1 then redis.call('PEXPIRE',KEYS[1],ARGV[1]); end; return c"
+        count = int(self.client.eval(script, 1, f"{self.key_prefix}{key}", int(self.window_s * 1000)))
+        return count <= self.limit
+
+
 class _RateLimiter:
     def __init__(self, limit, window_s):
         self.limit, self.window_s = limit, window_s
@@ -284,7 +298,8 @@ class _RateLimiter:
 class Maptcha:
     def __init__(self, secret=None, store=None, ttl_s=300, min_fill_s=2.0,
                  pow_bits=0, bind_ip=False, issue_limit=20, verify_limit=30,
-                 window_s=60, rng=None, clock=time.time, allowed_types=None):
+                 window_s=60, rng=None, clock=time.time, allowed_types=None,
+                 issue_limiter=None, verify_limiter=None):
         self.secret = secret if secret is not None else os.environ.get("MAPTCHA_SECRET", "")
         if len(self.secret) < 32:
             raise ValueError("MAPTCHA_SECRET must be set and at least 32 characters")
@@ -301,8 +316,8 @@ class Maptcha:
         self.allowed_types = allowed_types or CHALLENGE_TYPES
         self._clock = clock
         self._rng = rng or random.SystemRandom()
-        self._issue_lim = _RateLimiter(issue_limit, window_s)
-        self._verify_lim = _RateLimiter(verify_limit, window_s)
+        self._issue_lim = issue_limiter or _RateLimiter(issue_limit, window_s)
+        self._verify_lim = verify_limiter or _RateLimiter(verify_limit, window_s)
 
     def _ip_mac(self, ip) -> str:
         return hmac.new(self.secret.encode(), f"ip:{ip or ''}".encode(), hashlib.sha256).hexdigest()

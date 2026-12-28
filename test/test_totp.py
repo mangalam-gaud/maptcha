@@ -44,8 +44,23 @@ def test_uri_and_recovery():
     assert not verify_recovery_code("XXXX-XXXX", hashes)
 
 
+def test_fernet_roundtrip():
+    from totp import decrypt_totp_secret, encrypt_totp_secret
+    try:
+        from cryptography.fernet import Fernet
+    except ImportError:
+        print("cryptography not installed — skipping fernet test")
+        return
+    key = Fernet.generate_key()
+    secret = generate_totp_secret()
+    payload = encrypt_totp_secret(secret, key)
+    assert decrypt_totp_secret(payload, key) == secret
+    assert secret not in payload
+
+
 if __name__ == "__main__":
     test_rfc6238_vectors()
     test_verify_window_and_replay()
     test_uri_and_recovery()
+    test_fernet_roundtrip()
     print("python totp tests passed")
