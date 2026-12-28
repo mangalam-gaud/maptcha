@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.2
+- README demo GIF; launch kit (`docs/LAUNCH.md`); npm-ready package metadata
+  (`private` removed — publishing needs only `npm login && npm publish`).
+
 ## 1.2.1
 - Redis Lua eval now supports both node-redis (object form) and ioredis
   (positional form); caught by the live-Redis CI job. v1.2.0 superseded.

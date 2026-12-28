@@ -19,6 +19,10 @@
 
 ---
 
+<p align="center">
+  <img src="assets/demo.gif" alt="Maptcha demo: solve the challenge, get verified" width="720">
+</p>
+
 Maptcha replaces paid third-party captchas (reCAPTCHA, hCaptcha) with a
 challenge that lives entirely on your server, and adds authenticator-app
 two-factor login (TOTP) on the same zero-dependency cores.
