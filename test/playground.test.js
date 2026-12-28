@@ -9,7 +9,15 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { existsSync } from 'node:fs';
-import { JSDOM } from 'jsdom';
+import { JSDOM, ResourceLoader } from 'jsdom';
+
+// Same-origin only: the GSAP CDN scripts must never make this test flake
+// (motion.js guards their absence). External resources resolve empty.
+class LocalOnly extends ResourceLoader {
+  fetch(url, options) {
+    return url.startsWith(base) ? super.fetch(url, options) : Promise.resolve(Buffer.alloc(0));
+  }
+}
 
 const hasWebapp = existsSync(join(new URL('../webapp', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'), 'index.html'));
 
@@ -31,7 +39,7 @@ before(async () => {
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${server.address().port}`;
-  dom = await JSDOM.fromURL(`${base}/`, { resources: 'usable', runScripts: 'dangerously', pretendToBeVisual: true });
+  dom = await JSDOM.fromURL(`${base}/`, { resources: new LocalOnly(), runScripts: 'dangerously', pretendToBeVisual: true });
   await new Promise((resolve) => {
     if (dom.window.document.readyState === 'complete') resolve();
     else dom.window.addEventListener('load', resolve);

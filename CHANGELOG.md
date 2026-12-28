@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0
+- Webapp motion layer (`webapp/motion.js`, GSAP + ScrollTrigger via CDN,
+  fully guarded): hero intro timeline, pointer-tracked 3D tilt on the
+  screenshot frame, scrub parallax (copy vs. frame counter-drift), staged
+  scroll reveals per section, reading-progress bar on home + guide.
+  Skipped entirely under `prefers-reduced-motion`; page is fully visible
+  if the CDN scripts fail (all tweens are `from()`).
+
 ## 1.2.6
 - Webapp: fix mobile hero overflow (`minmax(0,1fr)` tracks + `overflow-x:clip`
   guard), smaller heading under 640px; `<noscript>` states for playground and

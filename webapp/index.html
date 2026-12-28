@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+<div id="scroll-progress" aria-hidden="true"></div>
 <a class="skip" href="#main">Skip to content</a>
 <header class="topbar">
   <a class="brand" href="/" aria-label="Maptcha home">
@@ -255,6 +256,9 @@ def signup():
   <p>Self-hosted CAPTCHA · MIT · <a href="https://github.com/mangalam-gaud/maptcha" target="_blank" rel="noopener">github.com/mangalam-gaud/maptcha</a></p>
   <p><a href="/robots.txt">robots.txt</a> · <a href="/sitemap.xml">sitemap.xml</a> · <a href="/llms.txt">llms.txt</a></p>
 </footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
 <script src="/app.js" defer></script>
+<script src="/motion.js" defer></script>
 </body>
 </html>
