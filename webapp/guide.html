@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maptcha Guide: deploy, install with any AI agent, integrate</title>
+<meta name="description" content="Complete guide: deploy the Maptcha site to Netlify or Vercel, install the Maptcha skill in Claude Code, OpenCode, Codex, Gemini CLI, Cursor or Copilot, and integrate Maptcha into Node or Python projects.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/"><img src="/logo.svg" alt="" width="34" height="34"><span>Maptcha</span></a>
+  <nav aria-label="Primary">
+    <a href="/#playground">Playground</a><a href="/#types">Types</a><a href="/#agents">AI agents</a><a href="/guide.html" aria-current="page">Guide</a>
+  </nav>
+  <a class="btn btn-dark" href="https://github.com/mangalam-gaud/maptcha" target="_blank" rel="noopener">GitHub</a>
+</header>
+
+<main class="guide">
+  <h1>Guide</h1>
+  <p>Everything you need: deploy this site, install Maptcha in your AI agent, and put a captcha on your forms.</p>
+
+  <h2>1. Deploy this website</h2>
+  <p>Static files only: no build step, no backend, no environment variables.</p>
+  <p>One command after a one-time <code>netlify login</code>: from the repo root run <code>scripts/deploy-netlify.ps1</code> (Windows) or <code>scripts/deploy-netlify.sh</code> (macOS/Linux).</p>
+  <h3>Netlify (drag &amp; drop)</h3>
+  <ol>
+    <li>Open <a href="https://app.netlify.com/drop" target="_blank" rel="noopener">app.netlify.com/drop</a>.</li>
+    <li>Drop the <code>webapp/</code> folder.</li>
+    <li>Your site is live at a <code>*.netlify.app</code> URL: rename it to <code>maptcha</code> in Site settings so it becomes <code>maptcha.netlify.app</code> and the shipped <code>robots.txt</code>/<code>sitemap.xml</code>/<code>llms.txt</code>/OG tags match. Using a different name? Replace <code>maptcha.netlify.app</code> in those files (and <code>index.html</code> meta tags) before deploying.</li>
+  </ol>
+  <p><strong>Git deploy:</strong> the <code>webapp/</code> folder is tracked in this repo and a root <code>netlify.toml</code> sets base <code>webapp</code>, publish <code>.</code> — connect the repo on Netlify and deploy with defaults. Drag-and-drop/CLI remain valid too.</p>
+  <h3>Vercel (CLI)</h3>
+  <ol>
+    <li><code>npm i -g vercel &amp;&amp; vercel webapp</code> from the repo root.</li>
+    <li>Framework preset: <em>Other</em>. No build command.</li>
+  </ol>
+  <div class="callout"><strong>SEO/agent files included:</strong> <code>robots.txt</code>, <code>sitemap.xml</code> and <code>llms.txt</code> are in the <code>webapp/</code> folder and deploy with the site.</div>
+
+  <h2>2. Install Maptcha in your AI agent</h2>
+  <p>Clone the repo into your agent's skills folder, then ask it to add a captcha. It will read <code>SKILL.md</code> and ask your choices first.</p>
+  <ul>
+    <li><strong>Claude Code:</strong> <code>git clone https://github.com/mangalam-gaud/maptcha.git ~/.claude/skills/maptcha</code> (per-project: <code>.claude/skills/maptcha</code>)</li>
+    <li><strong>OpenCode:</strong> <code>git clone … .agents/skills/maptcha</code> or <code>~/.config/opencode/skills/maptcha</code></li>
+    <li><strong>Codex:</strong> <code>git clone … ~/.codex/skills/maptcha</code></li>
+    <li><strong>Gemini CLI:</strong> <code>git clone … ~/.muse/skills/maptcha</code></li>
+    <li><strong>Cursor / Copilot / any chat:</strong> clone anywhere and point the agent at <code>SKILL.md</code> + <code>PROMPT.md</code>.</li>
+  </ul>
+  <p>Windows PowerShell: replace <code>~/</code> with <code>$HOME\</code>.</p>
+  <p>Prefer asking questions yourself, terminal-style? Run <code>node scripts/ask.js</code>: it asks stack, type, proof-of-work and IP binding, then prints your config.</p>
+
+  <h2>3. Integrate it yourself (no AI)</h2>
+  <ol>
+    <li>Set the secret: <code>export MAPTCHA_SECRET="$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")"</code> (≥32 chars, server env only).</li>
+    <li>Copy the adapter for your stack: <code>src/express.js</code>, <code>src/next.js</code>, <code>src/node.js</code>, or <code>python/maptcha.py</code>: plus <code>src/core.js</code> / the Python file as-is. Zero dependencies to install.</li>
+    <li>Mount <code>POST /api/maptcha/challenge</code> and verify <em>before any other logic</em> on protected routes.</li>
+    <li>Add the widget: <code>&lt;div data-maptcha data-type="code"&gt;</code> with <code>widget.js</code> + <code>widget.css</code>, or the no-JS snippet in <code>templates/form.html</code>.</li>
+    <li>Choose allowed types per surface (<code>allowedTypes</code>): <code>math · sequence · code · word · shapes</code>.</li>
+    <li>Run the tests: <code>node --test test/</code> and <code>python test/test_maptcha.py</code>.</li>
+  </ol>
+
+  <h2>4. Production checklist</h2>
+  <ul>
+    <li>TLS everywhere; challenges behind HTTPS only.</li>
+    <li>Multi-instance? Use a Redis store (interface in <code>docs/SECURITY.md</code>): the in-memory store is single-process.</li>
+    <li>Keep honeypot + minimum-fill-time on; enable proof-of-work (12–16 bits) on auth endpoints.</li>
+    <li>Log verification failures; alert on spikes. Read the full model: <a href="https://github.com/mangalam-gaud/maptcha/blob/main/docs/SECURITY.md" target="_blank" rel="noopener">docs/SECURITY.md</a>.</li>
+  </ul>
+
+  <h2>5. Troubleshooting</h2>
+  <ul>
+    <li><strong><code>type_not_allowed</code></strong>: the server's <code>allowedTypes</code> doesn't include the requested type.</li>
+    <li><strong><code>not_found</code> on verify</strong>: challenges are single-use and expire in 5 minutes; fetch a new one.</li>
+    <li><strong><code>too_fast</code></strong>: submitted under 2 seconds. Fetch a new challenge and take your time.</li>
+    <li><strong>App refuses to start</strong>: <code>MAPTCHA_SECRET</code> is missing or under 32 characters. That's deliberate (fail closed).</li>
+  </ul>
+  <h2>6. Two-factor authentication (TOTP)</h2>
+  <p>Add authenticator-app codes on top of your login. Required components:</p>
+  <ol>
+    <li><strong>Authenticator app</strong> on the user's phone (Google Authenticator, Authy, 1Password, Bitwarden…).</li>
+    <li><strong>Server module:</strong> <code>src/totp.js</code> (Node) or <code>python/totp.py</code> — secret generation, verification, replay protection.</li>
+    <li><strong>Encrypted storage:</strong> per-user secret encrypted at rest with a separate <code>TOTP_ENCRYPTION_KEY</code> (JS helper included; Python: Fernet/KMS).</li>
+    <li><strong>Recovery codes:</strong> generated once at enrollment, stored hashed, single-use.</li>
+    <li><strong>Step-up flow:</strong> password first, code second, session last; persist the matched step so codes can't replay; rate-limit attempts.</li>
+  </ol>
+  <p>Full guide with code snippets: <a href="https://github.com/mangalam-gaud/maptcha/blob/main/docs/TWO-FACTOR.md" target="_blank" rel="noopener">docs/TWO-FACTOR.md</a>. Try the live demo on the <a href="/#twofactor">home page playground</a>.</p>
+
+  <p><a href="/">← Back to the playground</a></p>
+</main>
+
+<footer>
+  <a class="brand" href="/"><img src="/logo.svg" alt="" width="28" height="28"><span>Maptcha</span></a>
+  <p>Self-hosted CAPTCHA · MIT · <a href="https://github.com/mangalam-gaud/maptcha" target="_blank" rel="noopener">github.com/mangalam-gaud/maptcha</a></p>
+  <p><a href="/robots.txt">robots.txt</a> · <a href="/sitemap.xml">sitemap.xml</a> · <a href="/llms.txt">llms.txt</a></p>
+</footer>
+</body>
+</html>

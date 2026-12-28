@@ -95,7 +95,7 @@ Python, Next.js, plain `node:http`, FastAPI: exact steps in the guides below.
 | [`PROMPT.md`](PROMPT.md) | The copy-paste prompt shown above, with the setup questions |
 | [`docs/LAUNCH.md`](docs/LAUNCH.md) | Launch kit: ready-to-post announcements and contribution targets |
 
-Website source lives in `webapp/` (git-ignored, deployed separately):
+Website source lives in `webapp/` (tracked in this repo; root `netlify.toml` points Netlify at it):
 `scripts/deploy-netlify.ps1` / `.sh` deploy it in one command after a one-time
 `netlify login`.
 

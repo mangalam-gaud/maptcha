@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maptcha — Self-hosted CAPTCHA, zero dependencies</title>
+<meta name="description" content="Maptcha is a self-hosted, dependency-free CAPTCHA alternative to reCAPTCHA/hCaptcha. Five challenge types, server-side verification, works with any AI agent.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta property="og:title" content="Maptcha — Self-hosted CAPTCHA">
+<meta property="og:description" content="Five captcha types. Zero runtime dependencies. Server-side verification. Any AI agent can install it.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://maptcha.netlify.app/">
+<meta property="og:image" content="https://maptcha.netlify.app/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://maptcha.netlify.app/og.png">
+<meta name="theme-color" content="#12211B">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <a class="brand" href="/" aria-label="Maptcha home">
+    <img src="/logo.svg" alt="" width="34" height="34">
+    <span>Maptcha</span>
+  </a>
+  <nav aria-label="Primary">
+    <a href="#playground">Playground</a>
+    <a href="#types">Types</a>
+    <a href="#agents">AI agents</a>
+    <a href="#quickstart">Quick start</a>
+    <a href="#twofactor">2FA</a>
+    <a href="/guide.html">Guide</a>
+  </nav>
+  <a class="btn btn-dark" href="https://github.com/mangalam-gaud/maptcha" target="_blank" rel="noopener">GitHub</a>
+</header>
+
+<main id="main">
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-copy">
+      <h1>Self-hosted captcha and two-factor authentication</h1>
+      <p class="lede">Maptcha generates challenges and authenticator codes on your server. Answers are stored
+      as HMACs and are never sent to the browser. It runs on Node.js and Python with no runtime dependencies.</p>
+      <div class="hero-actions">
+        <a class="btn btn-accent" href="#playground">Try the playground</a>
+        <a class="btn btn-ghost" href="/guide.html">Read the guide</a>
+      </div>
+      <ul class="hero-facts">
+        <li>5 challenge types</li>
+        <li>Node + Python, standard library only</li>
+        <li>Single-use, expiring challenges</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- PLAYGROUND -->
+  <section id="playground" class="section">
+    <h2>Playground</h2>
+    <p class="section-note">Frontend-only <strong>mockup</strong> of the widget: simplified rendering (canvas code instead of the server's SVG bitmaps, no proof-of-work).
+    In production, issuing and verification happen on your server (see Quick start).</p>
+    <div class="type-tabs" role="tablist" aria-label="Captcha type">
+      <button type="button" role="tab" id="tab-math" data-type="math" aria-selected="true" aria-controls="play-panel">Math</button>
+      <button type="button" role="tab" id="tab-sequence" data-type="sequence" aria-selected="false" aria-controls="play-panel" tabindex="-1">Sequence</button>
+      <button type="button" role="tab" id="tab-code" data-type="code" aria-selected="false" aria-controls="play-panel" tabindex="-1">Code image</button>
+      <button type="button" role="tab" id="tab-word" data-type="word" aria-selected="false" aria-controls="play-panel" tabindex="-1">Word pick</button>
+      <button type="button" role="tab" id="tab-shapes" data-type="shapes" aria-selected="false" aria-controls="play-panel" tabindex="-1">Shapes grid</button>
+    </div>
+    <div class="play-card" id="play-panel" role="tabpanel" aria-labelledby="tab-math">
+      <p id="play-prompt" class="play-prompt" aria-live="polite">Loading…</p>
+      <div id="play-visual"></div>
+      <form id="play-form">
+        <div id="play-input"></div>
+        <div class="play-row">
+          <button class="btn btn-accent" type="submit">Verify</button>
+          <button class="btn btn-ghost" type="button" id="play-new">New challenge</button>
+          <span id="play-timer" class="play-timer" aria-label="Elapsed seconds">0.0s</span>
+        </div>
+      </form>
+      <p id="play-result" class="play-result" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- TYPES -->
+  <section id="types" class="section">
+    <h2>Five types, one engine</h2>
+    <p class="section-note">Same HMAC storage, expiry, single-use consumption, rate limits, honeypot and timing trap — only the human task changes.</p>
+    <div class="type-table" role="table" aria-label="Captcha types">
+      <div class="type-row type-head" role="row"><span role="columnheader">Type</span><span role="columnheader">Human task</span><span role="columnheader">JS needed</span><span role="columnheader">Best for</span></div>
+      <div class="type-row" role="row"><code>math</code><span>“17 + 25 = ?”</span><span>No</span><span>Default forms</span></div>
+      <div class="type-row" role="row"><code>sequence</code><span>“3, 7, 11, 15, ?”</span><span>No</span><span>No-JS pages</span></div>
+      <div class="type-row" role="row"><code>code</code><span>Type the noisy SVG code</span><span>No</span><span>Login / signup</span></div>
+      <div class="type-row" role="row"><code>word</code><span>Pick the word matching a clue</span><span>Widget</span><span>Mobile, tap-first</span></div>
+      <div class="type-row" role="row"><code>shapes</code><span>Select all matching tiles</span><span>Yes</span><span>Visual flows</span></div>
+    </div>
+    <p><a href="https://github.com/mangalam-gaud/maptcha/blob/main/docs/CAPTCHA-TYPES.md" target="_blank" rel="noopener">Full type comparison →</a></p>
+  </section>
+
+  <!-- AGENTS -->
+  <section id="agents" class="section">
+    <h2>Install it with your AI agent</h2>
+    <p class="section-note">Maptcha ships a skill plus entrypoints for every major agent. Clone it where your agent looks for skills, then ask it to add a captcha — it will ask which type you want first.</p>
+    <div class="agent-list">
+      <article>
+        <h3>Claude Code</h3>
+        <div class="code-block"><code id="cmd-claude">git clone https://github.com/mangalam-gaud/maptcha.git ~/.claude/skills/maptcha</code><button class="copy" data-copy="cmd-claude" type="button">Copy</button></div>
+        <p>Then say: <q>Add a maptcha captcha to the signup form.</q></p>
+      </article>
+      <article>
+        <h3>OpenCode</h3>
+        <div class="code-block"><code id="cmd-opencode">git clone https://github.com/mangalam-gaud/maptcha.git .agents/skills/maptcha</code><button class="copy" data-copy="cmd-opencode" type="button">Copy</button></div>
+        <p>OpenCode also reads the repo-root <code>AGENTS.md</code> automatically.</p>
+      </article>
+      <article>
+        <h3>Codex</h3>
+        <div class="code-block"><code id="cmd-codex">git clone https://github.com/mangalam-gaud/maptcha.git ~/.codex/skills/maptcha</code><button class="copy" data-copy="cmd-codex" type="button">Copy</button></div>
+        <p>Codex reads <code>AGENTS.md</code> at the root of this repo.</p>
+      </article>
+      <article>
+        <h3>Gemini CLI</h3>
+        <div class="code-block"><code id="cmd-gemini">git clone https://github.com/mangalam-gaud/maptcha.git ~/.muse/skills/maptcha</code><button class="copy" data-copy="cmd-gemini" type="button">Copy</button></div>
+        <p>Gemini CLI also loads <code>GEMINI.md</code> as project context.</p>
+      </article>
+      <article>
+        <h3>Cursor · Copilot · any chat agent</h3>
+        <div class="code-block"><code id="cmd-universal">git clone https://github.com/mangalam-gaud/maptcha.git</code><button class="copy" data-copy="cmd-universal" type="button">Copy</button></div>
+        <p>Cursor and Copilot ship with rules/instructions in the repo. For ChatGPT / Gemini web / claude.ai: paste the repo URL plus <a href="https://github.com/mangalam-gaud/maptcha/blob/main/PROMPT.md" target="_blank" rel="noopener">PROMPT.md</a>.</p>
+      </article>
+    </div>
+    <p>Windows PowerShell: use <code>$HOME\.claude\skills\maptcha</code> (etc.) in place of <code>~/…</code>.</p>
+  </section>
+
+  <!-- QUICKSTART -->
+  <section id="quickstart" class="section">
+    <h2>Quick start</h2>
+    <div class="type-tabs" role="tablist" aria-label="Stack">
+      <button type="button" role="tab" id="tab-node" data-stack="node" aria-selected="true" aria-controls="pane-node">Node</button>
+      <button type="button" role="tab" id="tab-python" data-stack="python" aria-selected="false" aria-controls="pane-python" tabindex="-1">Python</button>
+    </div>
+    <div class="code-pane" id="pane-node" role="tabpanel" aria-labelledby="tab-node">
+<pre><code id="code-node"># secret (server env only, ≥32 random chars)
+export MAPTCHA_SECRET="$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")"
+
+import { createMaptcha } from 'maptcha';
+import { createMemoryStore } from 'maptcha/store-memory';
+import { maptchaRoutes, requireMaptcha } from 'maptcha/express';
+
+const captcha = createMaptcha({ store: createMemoryStore(), powBits: 14 });
+app.use('/api/maptcha', maptchaRoutes(captcha));
+app.post('/signup', requireMaptcha(captcha), signupHandler); // verify first</code></pre>
+<button class="copy" data-copy="code-node" type="button">Copy</button>
+    </div>
+    <div class="code-pane" id="pane-python" role="tabpanel" aria-labelledby="tab-python" hidden>
+<pre><code id="code-python">import os
+from maptcha import Maptcha, MemoryStore
+
+captcha = Maptcha(secret=os.environ["MAPTCHA_SECRET"], store=MemoryStore())
+
+# issue:  ch = captcha.issue(ip=request.remote_addr, ctype="code")
+# verify (before any other logic):
+result = captcha.verify(challenge_id, answer, ip=request.remote_addr)</code></pre>
+<button class="copy" data-copy="code-python" type="button">Copy</button>
+    </div>
+<pre class="html-snippet"><code id="code-html">&lt;link rel="stylesheet" href="/maptcha/widget.css"&gt;
+&lt;div data-maptcha data-type="code" data-endpoint="/api/maptcha"&gt;&lt;/div&gt;
+&lt;script type="module" src="/maptcha/widget.js"&gt;&lt;/script&gt;</code></pre>
+  </section>
+
+  <!-- SECURITY -->
+  <section id="security" class="section">
+    <h2>Security, honestly</h2>
+    <ul class="principle-list">
+      <li><strong>Answer never leaves the server.</strong> Only <code>HMAC-SHA256(secret, id:answer)</code> is stored.</li>
+      <li><strong>Single-use + expiry.</strong> Every verify attempt consumes the challenge (5 min TTL).</li>
+      <li><strong>Timing-safe compare</strong> and per-IP rate limits on issue and verify.</li>
+      <li><strong>Honeypot + minimum-fill-time</strong> trap naive bots on every type.</li>
+      <li><strong>Optional proof-of-work</strong> and IP binding for auth endpoints.</li>
+    </ul>
+    <p>Maptcha is friction, not proof of humanity — LLMs can solve math. Layer it with rate limits and email verification on sensitive routes.
+    <a href="https://github.com/mangalam-gaud/maptcha/blob/main/docs/SECURITY.md" target="_blank" rel="noopener">Full security model →</a></p>
+  </section>
+
+  <!-- 2FA -->
+  <section id="twofactor" class="section">
+    <h2>Two-factor authentication (TOTP)</h2>
+    <p class="section-note">RFC 6238 codes — the ones Google Authenticator, Authy, 1Password and Bitwarden generate.
+    Included in the repo (`src/totp.js`, `python/totp.py`) with replay protection, recovery codes, and encrypted secret storage.
+    <a href="https://github.com/mangalam-gaud/maptcha/blob/main/docs/TWO-FACTOR.md" target="_blank" rel="noopener">Full 2FA guide →</a></p>
+    <div class="play-card">
+      <p class="play-prompt">Live demo secret</p>
+      <p>Manual-entry key (add to any authenticator app):</p>
+      <p><code id="totp-secret" class="totp-secret">generating…</code>
+      <button type="button" class="btn btn-ghost" id="totp-new">New secret</button></p>
+      <p>Current code: <strong id="totp-now" class="totp-now">------</strong>
+      <span id="totp-countdown" class="play-timer"></span></p>
+      <div class="play-row">
+        <label class="skip" for="totp-input">6-digit code</label>
+        <input id="totp-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="80" placeholder="Enter the 6-digit code">
+        <button type="button" class="btn btn-accent" id="totp-verify">Verify</button>
+      </div>
+      <p id="totp-result" class="play-result" role="status" aria-live="polite"></p>
+      <p><small>Browser demo only — in production the secret is generated and checked on your server, stored encrypted, and each code is single-use. Paste the key above into your authenticator app to try for real.</small></p>
+    </div>
+    <ul class="principle-list">
+      <li><strong>Required:</strong> authenticator app (user side) + server verifier (in this repo)</li>
+      <li><strong>Required:</strong> encrypted secret storage + separate <code>TOTP_ENCRYPTION_KEY</code></li>
+      <li><strong>Required:</strong> hashed single-use recovery codes for lost phones</li>
+      <li><strong>Required:</strong> rate-limited verification + persisted last-used step (replay protection)</li>
+    </ul>
+  </section>
+
+  <!-- DEPLOY THIS SITE -->
+  <section id="deploy" class="section">
+    <h2>Deploy this site</h2>
+    <p>This frontend is static files only — no build step, no backend.</p>
+    <ol class="steps">
+      <li><strong>Netlify:</strong> connect this repo on Netlify (the root <code>netlify.toml</code> already sets base <code>webapp</code>), or drag the <code>webapp/</code> folder onto <a href="https://app.netlify.com/drop" target="_blank" rel="noopener">app.netlify.com/drop</a>.</li>
+      <li><strong>Vercel:</strong> <code>vercel webapp</code> from the repo root — the CLI uploads the local folder, gitignore included.</li>
+      <li>Point custom domain <code>maptcha.netlify.app</code> (robots.txt / sitemap.xml / llms.txt are already in this folder).</li>
+    </ol>
+    <p><a href="/guide.html">Full guide →</a></p>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" class="section">
+    <h2>FAQ</h2>
+    <details><summary>Is Maptcha as strong as reCAPTCHA?</summary><p>No — and it doesn't pretend to be. Behavioural captchas need a vendor's tracking network. Maptcha gives you private, self-hosted bot friction with strong server-side hygiene. Layer it where it matters.</p></details>
+    <details><summary>What does it cost to run?</summary><p>Nothing. Zero runtime dependencies, no per-solve fees, no external calls. Challenges live in memory (single instance) or Redis (multi-instance).</p></details>
+    <details><summary>Does it work without JavaScript?</summary><p>Yes — <code>math</code>, <code>sequence</code> and <code>code</code> can be server-rendered as plain forms. The widget adds refresh, proof-of-work and the shape grid.</p></details>
+    <details><summary>Which AI agents can install it?</summary><p>Claude Code, OpenCode, Codex, Gemini CLI, Cursor, Copilot, and any chat agent that can read the repo (see the agent section above).</p></details>
+  </section>
+</main>
+
+<footer>
+  <a class="brand" href="/"><img src="/logo.svg" alt="" width="28" height="28"><span>Maptcha</span></a>
+  <p>Self-hosted CAPTCHA · MIT · <a href="https://github.com/mangalam-gaud/maptcha" target="_blank" rel="noopener">github.com/mangalam-gaud/maptcha</a></p>
+  <p><a href="/robots.txt">robots.txt</a> · <a href="/sitemap.xml">sitemap.xml</a> · <a href="/llms.txt">llms.txt</a></p>
+</footer>
+<script src="/app.js" defer></script>
+</body>
+</html>

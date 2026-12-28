@@ -1,0 +1,41 @@
+# Maptcha
+
+> Maptcha is a self-hosted, dependency-free CAPTCHA alternative to reCAPTCHA/hCaptcha. The server generates a challenge, stores only an HMAC-SHA256 of the answer (never the answer itself), and verifies it server-side. Challenges are single-use, expire in 5 minutes, rate-limited per IP, and protected by a honeypot + minimum-fill-time trap; optional proof-of-work and IP binding are available. No vendor, no tracking, no external requests, zero runtime dependencies (Node ≥18 / Python ≥3.9 stdlib).
+
+## Key facts
+
+- Challenge types: `math`, `sequence`, `code` (noisy SVG image), `word`, `shapes` (image grid) — restrict per route with `allowedTypes`
+- Stacks: Express (`src/express.js`), Next.js App Router (`src/next.js`), plain `node:http` (`src/node.js`), Python Flask/FastAPI (`python/maptcha.py`)
+- Secret: `MAPTCHA_SECRET` env var, ≥32 random chars, server-side only; the app refuses to start without it (fail closed)
+- Widget: `<div data-maptcha data-type="code" data-endpoint="/api/maptcha">` + `src/widget.js` + `src/widget.css`; no-JS forms supported via `templates/form.html`
+- Honest scope: bot friction, not proof of humanity — layer with rate limits and email verification
+- 2FA: RFC 6238 TOTP (`src/totp.js` / `python/totp.py`) with recovery codes, encrypted secret storage (`TOTP_ENCRYPTION_KEY`), replay protection via persisted last-used step — see docs/TWO-FACTOR.md
+
+## Docs
+
+- [README](https://github.com/mangalam-gaud/maptcha#readme): overview, quick start, per-agent install commands
+- [SKILL.md](https://github.com/mangalam-gaud/maptcha/blob/main/SKILL.md): the Agent Skill — instructions for any AI agent to install Maptcha
+- [PROMPT.md](https://github.com/mangalam-gaud/maptcha/blob/main/PROMPT.md): copy-paste prompt that makes an AI ask setup questions first
+- [Captcha types](https://github.com/mangalam-gaud/maptcha/blob/main/docs/CAPTCHA-TYPES.md): comparison of the five types
+- [Security model](https://github.com/mangalam-gaud/maptcha/blob/main/docs/SECURITY.md): threat model, per-type weaknesses, production checklist
+- [API contract](https://github.com/mangalam-gaud/maptcha/blob/main/docs/API.md): challenge/verify endpoints and fields
+- [Integration guide](https://github.com/mangalam-gaud/maptcha/blob/main/docs/INTEGRATION.md)
+- [Dependencies](https://github.com/mangalam-gaud/maptcha/blob/main/docs/DEPENDENCIES.md): zero runtime deps, stdlib only
+- [Two-factor authentication](https://github.com/mangalam-gaud/maptcha/blob/main/docs/TWO-FACTOR.md): TOTP setup, required components, security rules, snippets
+- [Performance](https://github.com/mangalam-gaud/maptcha/blob/main/docs/PERFORMANCE.md): measured throughput per type, reproduce with scripts/bench.mjs
+- [Launch kit](https://github.com/mangalam-gaud/maptcha/blob/main/docs/LAUNCH.md): ready-to-post announcements and contribution targets
+
+## Agent entrypoints
+
+- Claude Code: clone into `~/.claude/skills/maptcha` (or `.claude/skills/maptcha`)
+- OpenCode: clone into `.agents/skills/maptcha` (or `~/.config/opencode/skills/maptcha`); reads `AGENTS.md`
+- Codex: clone into `~/.codex/skills/maptcha`; reads `AGENTS.md`
+- Gemini CLI: clone into `~/.muse/skills/maptcha`; reads `GEMINI.md`
+- Cursor: `.cursor/rules/maptcha.mdc` · Copilot: `.github/muse-instructions.md`
+- Universal: this repo (`SKILL.md` at root) works for any agent that can read files or URLs
+
+## Interactive demo
+
+- GUI playground on this site: https://maptcha.netlify.app/#playground
+- Zero-dependency local demo: `node examples/demo-server.js` → http://localhost:3000
+- Setup wizard: `node scripts/ask.js`

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- `webapp/` is now tracked in git (removed from `.gitignore` at owner request)
+  with a root `netlify.toml` for git-based Netlify deploys. `.gitignore` will
+  only be revisited after the site is confirmed hosted.
+
 ## 1.2.3
 - Widget: fix WebCrypto `importKey` algorithm form for Chrome/Edge (PoW
   could never complete there); PoW errors no longer erase the rendered

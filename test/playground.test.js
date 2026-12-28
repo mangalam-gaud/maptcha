@@ -1,8 +1,8 @@
 // Browser-execution test: loads the real webapp page in jsdom (scripts run),
 // solves the math challenge, submits the form, and asserts the result text —
 // including the regression where failure messages were erased by newChallenge().
-// NOTE: webapp/ is git-ignored by owner decision (deployed separately), so this
-// test runs only where the folder exists (locally) and skips in CI checkouts.
+// NOTE: webapp/ is tracked in git (since 1.2.x), so this test runs in CI too;
+// the skip guard only applies if the folder is absent from a checkout.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -55,7 +55,7 @@ function submit(value) {
   doc.querySelector('#play-form').dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
 }
 
-test('playground: correct math answer verifies after the timing trap', { skip: !hasWebapp && 'webapp/ is git-ignored; present locally only' }, async () => {
+test('playground: correct math answer verifies after the timing trap', { skip: !hasWebapp && 'webapp/ folder absent from this checkout' }, async () => {
   const answer = solvePrompt();
   await sleep(2200);
   submit(answer);
@@ -64,7 +64,7 @@ test('playground: correct math answer verifies after the timing trap', { skip: !
   assert.match(result.textContent, /Verified/, `result was: "${result.textContent}"`);
 });
 
-test('playground: wrong answer shows a failure message (not erased)', { skip: !hasWebapp && 'webapp/ is git-ignored; present locally only' }, async () => {
+test('playground: wrong answer shows a failure message (not erased)', { skip: !hasWebapp && 'webapp/ folder absent from this checkout' }, async () => {
   const wrong = String(Number(solvePrompt()) + 1);
   await sleep(100);
   submit(wrong);
