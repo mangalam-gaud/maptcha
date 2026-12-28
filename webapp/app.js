@@ -1,6 +1,7 @@
 // Maptcha site: playground simulation (frontend only) + tabs + copy buttons.
 // The real product verifies server-side — see Quick start / GitHub.
 'use strict';
+(function () {
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -276,3 +277,4 @@ $$('[data-copy]').forEach((btn) => btn.addEventListener('click', async () => {
   }
   setTimeout(() => { btn.textContent = 'Copy'; }, 1600);
 }));
+})();

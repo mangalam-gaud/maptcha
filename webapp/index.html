@@ -55,15 +55,14 @@
     </div>
     <figure class="shot-frame">
       <div class="shot-bar" aria-hidden="true"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="shot-url">Maptcha demo form</span></div>
-      <img src="/screenshot.png" alt="Maptcha demo form showing a math challenge" width="620" height="460">
+      <img src="/screenshot.png" alt="Maptcha demo form showing a math challenge" width="576" height="370">
     </figure>
   </section>
 
   <!-- PLAYGROUND -->
   <section id="playground" class="section">
     <h2>Playground</h2>
-    <p class="section-note">Frontend-only <strong>mockup</strong> of the widget: simplified rendering (canvas code instead of the server's SVG bitmaps, no proof-of-work).
-    In production, issuing and verification happen on your server (see Quick start).</p>
+    <p class="section-note">Frontend-only <strong>mockup</strong> of the widget. Differences from production: canvas code instead of the server's SVG bitmaps, and no proof-of-work, expiry, rate limiting, or honeypot — the real widget enforces all four on your server (see Quick start).</p>
     <div class="type-tabs" role="tablist" aria-label="Captcha type">
       <button type="button" role="tab" id="tab-math" data-type="math" aria-selected="true" aria-controls="play-panel">Math</button>
       <button type="button" role="tab" id="tab-sequence" data-type="sequence" aria-selected="false" aria-controls="play-panel" tabindex="-1">Sequence</button>
@@ -72,6 +71,7 @@
       <button type="button" role="tab" id="tab-shapes" data-type="shapes" aria-selected="false" aria-controls="play-panel" tabindex="-1">Shapes grid</button>
     </div>
     <div class="play-card" id="play-panel" role="tabpanel" aria-labelledby="tab-math">
+      <noscript><p><strong>JavaScript is required for the playground.</strong> The installed widget also works server-rendered without JavaScript — see <a href="#quickstart">Quick start</a>.</p></noscript>
       <p id="play-prompt" class="play-prompt" aria-live="polite">Loading…</p>
       <div id="play-visual"></div>
       <form id="play-form">
@@ -157,13 +157,27 @@ app.post('/signup', requireMaptcha(captcha), signupHandler); // verify first</co
     </div>
     <div class="code-pane" id="pane-python" role="tabpanel" aria-labelledby="tab-python" hidden>
 <pre><code id="code-python">import os
+from flask import Flask, jsonify, request
 from maptcha import Maptcha, MemoryStore
 
-captcha = Maptcha(secret=os.environ["MAPTCHA_SECRET"], store=MemoryStore())
+captcha = Maptcha(secret=os.environ["MAPTCHA_SECRET"], store=MemoryStore(), pow_bits=14)
+app = Flask(__name__)
 
-# issue:  ch = captcha.issue(ip=request.remote_addr, ctype="code")
-# verify (before any other logic):
-result = captcha.verify(challenge_id, answer, ip=request.remote_addr)</code></pre>
+@app.post("/api/maptcha/challenge")
+def challenge():
+    result = captcha.issue(ip=request.remote_addr, ctype="code", purpose="signup")
+    return jsonify(result), (200 if result["ok"] else 429)
+
+@app.post("/signup")
+def signup():
+    if request.form.get("maptcha_website"):  # honeypot
+        return jsonify(ok=False, reason="honeypot"), 400
+    result = captcha.verify(request.form.get("maptcha_challenge_id"),
+                            request.form.get("maptcha_answer"),
+                            ip=request.remote_addr, purpose="signup")
+    if not result["ok"]:
+        return jsonify(result), 400
+    return jsonify(ok=True)  # your signup logic here</code></pre>
 <button class="copy" data-copy="code-python" type="button">Copy</button>
     </div>
 <pre class="html-snippet"><code id="code-html">&lt;link rel="stylesheet" href="/maptcha/widget.css"&gt;
@@ -204,7 +218,8 @@ result = captcha.verify(challenge_id, answer, ip=request.remote_addr)</code></pr
         <button type="submit" class="btn btn-accent" id="totp-verify">Verify</button>
       </form>
       <p id="totp-result" class="play-result" role="status" aria-live="polite"></p>
-      <p><small>Browser demo only — in production the secret is generated and checked on your server, stored encrypted, and each code is single-use. Paste the key above into your authenticator app to try for real.</small></p>
+      <p><small>Browser demo only — in production the secret is generated and checked on your server, stored encrypted, and each code is single-use. Paste the key above into your authenticator app to try for real. Reloading this page generates a new secret; codes from the old secret will not match.</small></p>
+      <noscript><p><strong>JavaScript is required for this demo.</strong> Real TOTP verification happens on your server — see <a href="/guide.html#twofactor">the guide</a>.</p></noscript>
     </div>
     <ul class="principle-list">
       <li><strong>Required:</strong> authenticator app (user side) + server verifier (in this repo)</li>

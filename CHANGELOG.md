@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.6
+- Webapp: fix mobile hero overflow (`minmax(0,1fr)` tracks + `overflow-x:clip`
+  guard), smaller heading under 640px; `<noscript>` states for playground and
+  TOTP demo; TOTP reload warning; segmented tabs no longer wrap awkwardly;
+  guide back-to-top. DOM tests now cover word/shapes/code/TOTP/copy paths.
+
 ## 1.2.5
 - Webapp: `scroll-margin-top` for anchored sections under the sticky header;
   mobile nav wraps instead of disappearing; type table scrolls horizontally
