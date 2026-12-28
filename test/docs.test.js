@@ -11,14 +11,15 @@ const read = (p) => readFileSync(join(ROOT, p), 'utf8');
 const REQUIRED_FILES = [
   'SKILL.md', 'PROMPT.md', 'README.md', 'AGENTS.md', 'CLAUDE.md', 'GEMINI.md',
   'docs/API.md', 'docs/INTEGRATION.md', 'docs/SECURITY.md', 'docs/CAPTCHA-TYPES.md',
-  'docs/TWO-FACTOR.md', 'docs/DEPENDENCIES.md',
+  'docs/TWO-FACTOR.md', 'docs/DEPENDENCIES.md', 'docs/PERFORMANCE.md', 'docs/LAUNCH.md',
   'src/core.js', 'src/challenges.js', 'src/font.js', 'src/store-memory.js',
   'src/store-redis.js', 'src/express.js', 'src/node.js', 'src/next.js',
   'src/widget.js', 'src/widget.css', 'src/totp.js',
   'python/maptcha.py', 'python/totp.py',
   'examples/express-server.js', 'examples/demo-server.js', 'examples/nextjs-route.js',
   'examples/python-flask.py', 'examples/python_fastapi.py',
-  'templates/form.html', 'scripts/ask.js', 'logo.svg',
+  'templates/form.html', 'scripts/ask.js', 'logo.svg', 'assets/demo.gif',
+  'scripts/bench.mjs', 'scripts/deploy-netlify.ps1', 'scripts/deploy-netlify.sh',
 ];
 
 test('every file the guide tells agents to copy actually exists', () => {

@@ -154,6 +154,8 @@ PoW and `shapes` need the JS widget.
 | IP binding | `bindIp` | `bind_ip` | false | Breaks on mobile IP rotation |
 | Allowed types | `allowedTypes` | `allowed_types` | all five | Restrict per surface |
 | Purpose | `purpose` | `purpose` | null (unbound) | Set the same value issue+verify |
+| Shared limiters | `issueLimiter`/`verifyLimiter` | `issue_limiter=`/`verify_limiter=` | in-memory | Inject Redis limiters for multi-instance |
+| Rate limits | `issueLimit`/`verifyLimit` | `issue_limit`/`verify_limit` | 20 / 30 per min/IP | Tune per endpoint sensitivity |
 
 ## 9. Verify your integration
 

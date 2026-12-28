@@ -9,9 +9,9 @@ Only the question the human answers differs. Pick per surface; restrict with
 |---|---|---|---|---|
 | `math` | "17 + 25 = ?" | No | Stops naive bots; trivial for LLMs/scripts that parse the question | Excellent — plain text input |
 | `sequence` | "3, 7, 11, 15, ?" | No | Same class as math, slightly less pattern-matched | Excellent |
-| `code` | Type the 5 characters in a noisy SVG image | No (server-rendered SVG) | Answer exists only as pixels (bitmap glyphs + noise lines/dots); needs OCR, not DOM scraping | Provide "New question"; offer math as fallback for screen-reader users |
+| `code` | Type the 5 characters in a noisy SVG image | No (server-rendered SVG) | Answer exists only as pixels (bitmap glyphs + noise lines/dots); needs OCR, not DOM scraping | Widget's "Use a math question instead" fallback covers screen-reader/low-vision users |
 | `word` | "Select: the planet closest to the Sun" → MERCURY | JS widget (or radio inputs server-rendered) | Semantic — LLM-solvable, human-trivial | Good — radio group with visible labels |
-| `shapes` | "Select all circles" in a 3×3 SVG grid | Yes (widget buttons) | Needs vision; tiles are inline SVG in the repo (`assets/icons/`) | Buttons with `aria-pressed`; offer math fallback |
+| `shapes` | "Select all circles" in a 3×3 SVG grid | Yes (widget buttons) | Needs vision; tiles are inline SVG in the repo (`assets/icons/`) | Buttons with `aria-pressed`; widget offers math fallback |
 
 ## Choosing
 

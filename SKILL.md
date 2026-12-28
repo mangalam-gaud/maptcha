@@ -150,7 +150,8 @@ GUI demo `node examples/demo-server.js`.
 `README.md` (overview) · `docs/INTEGRATION.md` (per-stack runnable steps) ·
 `docs/API.md` (contract + signatures) · `docs/CAPTCHA-TYPES.md` ·
 `docs/TWO-FACTOR.md` · `docs/SECURITY.md` · `docs/DEPENDENCIES.md` (zero
-runtime deps; dev-only: express/jsdom for tests, your redis/flask/fastapi/
-next in your project) · `examples/` (express-server.js, demo-server.js,
+runtime deps; dev-only: express/jsdom/redis for tests, your redis/flask/
+fastapi/next in your project) · `docs/PERFORMANCE.md` (measured numbers) ·
+`docs/LAUNCH.md` (launch kit) · `examples/` (express-server.js, demo-server.js,
 nextjs-route.js, python-flask.py, python_fastapi.py) · `PROMPT.md` ·
 `scripts/ask.js` (setup wizard)

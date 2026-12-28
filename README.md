@@ -93,6 +93,7 @@ Python, Next.js, plain `node:http`, FastAPI: exact steps in the guides below.
 | [`docs/DEPENDENCIES.md`](docs/DEPENDENCIES.md) | What you install (nothing at runtime) and what stays in your project |
 | [`SKILL.md`](SKILL.md) | The agent skill — the full instructions an AI follows |
 | [`PROMPT.md`](PROMPT.md) | The copy-paste prompt shown above, with the setup questions |
+| [`docs/LAUNCH.md`](docs/LAUNCH.md) | Launch kit: ready-to-post announcements and contribution targets |
 
 Website source lives in `webapp/` (git-ignored, deployed separately):
 `scripts/deploy-netlify.ps1` / `.sh` deploy it in one command after a one-time
