@@ -53,6 +53,10 @@
         <li>Single-use, expiring challenges</li>
       </ul>
     </div>
+    <figure class="shot-frame">
+      <div class="shot-bar" aria-hidden="true"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="shot-url">localhost:3000 — live demo</span></div>
+      <img src="/screenshot.png" alt="Maptcha demo form showing a math challenge" width="1100" height="580">
+    </figure>
   </section>
 
   <!-- PLAYGROUND -->
@@ -213,13 +217,12 @@ result = captcha.verify(challenge_id, answer, ip=request.remote_addr)</code></pr
   <!-- DEPLOY THIS SITE -->
   <section id="deploy" class="section">
     <h2>Deploy this site</h2>
-    <p>This frontend is static files only — no build step, no backend.</p>
+    <p>Static files only — no build step and no backend. Pick either host:</p>
     <ol class="steps">
-      <li><strong>Netlify:</strong> connect this repo on Netlify (the root <code>netlify.toml</code> already sets base <code>webapp</code>), or drag the <code>webapp/</code> folder onto <a href="https://app.netlify.com/drop" target="_blank" rel="noopener">app.netlify.com/drop</a>.</li>
-      <li><strong>Vercel:</strong> <code>vercel webapp</code> from the repo root — the CLI uploads the local folder, gitignore included.</li>
-      <li>Point custom domain <code>maptcha.netlify.app</code> (robots.txt / sitemap.xml / llms.txt are already in this folder).</li>
+      <li><strong>Netlify (from GitHub):</strong> create a site from <code>mangalam-gaud/maptcha</code> and deploy with defaults — the root <code>netlify.toml</code> already points at <code>webapp/</code>. Then rename the site to <code>maptcha</code> so its URL matches <code>robots.txt</code>, <code>sitemap.xml</code> and <code>llms.txt</code>. Or drag <code>webapp/</code> onto <a href="https://app.netlify.com/drop" target="_blank" rel="noopener">app.netlify.com/drop</a>.</li>
+      <li><strong>Vercel (CLI):</strong> run <code>vercel webapp</code> from the repo root and follow the prompts.</li>
     </ol>
-    <p><a href="/guide.html">Full guide →</a></p>
+    <p><a href="/guide.html">Full hosting guide →</a></p>
   </section>
 
   <!-- FAQ -->

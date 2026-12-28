@@ -1,6 +1,6 @@
 {
   "name": "maptcha",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "description": "Self-hosted, dependency-free CAPTCHA. Server-generated challenges, HMAC-stored answers, single-use, expiring. Alternative to paid/third-party captchas.",
   "type": "module",
   "license": "MIT",

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.4
+- Webapp premium polish: restrained product UI (system sans, slate palette,
+  rectangular controls), real demo screenshot in a browser frame in the hero,
+  simplified deploy instructions.
+
 ## Unreleased
 - `webapp/` is now tracked in git (removed from `.gitignore` at owner request)
   with a root `netlify.toml` for git-based Netlify deploys. `.gitignore` will
