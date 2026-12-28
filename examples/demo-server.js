@@ -17,19 +17,25 @@ const handler = createMaptchaHandler(captcha, { purpose: 'demo-signup' });
 
 const PAGE = `<!doctype html>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Maptcha GUI demo</title>
+<title>Maptcha demo</title>
 <link rel="stylesheet" href="/widget.css">
 <style>
- body{font-family:system-ui,sans-serif;max-width:34rem;margin:3rem auto;padding:0 1rem;line-height:1.5}
- .types{display:flex;flex-wrap:wrap;gap:.4rem;margin:1rem 0}
- .types button{font:inherit;padding:.4rem .8rem;border-radius:999px;border:1px solid #334155;background:#fff;cursor:pointer}
- .types button[aria-pressed=true]{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
- form{display:grid;gap:.8rem;border:1px solid #cbd5e1;border-radius:.75rem;padding:1.2rem}
- input[type=email]{font:inherit;padding:.5rem}
- #result{font-weight:600} .ok{color:#15803d} .bad{color:#b91c1c}
+ body{font-family:system-ui,sans-serif;max-width:36rem;margin:2.5rem auto;padding:0 1rem;line-height:1.55;color:#0f172a}
+ h1{font-size:1.4rem;font-weight:650;margin:0 0 .4rem}
+ .types{display:flex;flex-wrap:wrap;gap:0;margin:1rem 0}
+ .types button{font:inherit;font-size:.9rem;padding:.45rem .8rem;border:1px solid #cbd5e1;background:#fff;color:#334155;cursor:pointer;margin-left:-1px}
+ .types button:first-child{border-radius:6px 0 0 6px;margin-left:0}
+ .types button:last-child{border-radius:0 6px 6px 0}
+ .types button[aria-pressed=true]{background:#0f172a;color:#fff;border-color:#0f172a}
+ form{display:grid;gap:.9rem;border:1px solid #e2e8f0;border-radius:8px;padding:1.2rem;background:#fff}
+ form label{font-weight:600;font-size:.9rem;display:grid;gap:.35rem}
+ input[type=email]{font:inherit;padding:.5rem .75rem;border:1px solid #cbd5e1;border-radius:6px}
+ form button[type=submit]{font:inherit;font-weight:600;padding:.55rem 1rem;border:0;border-radius:6px;background:#2563eb;color:#fff;cursor:pointer;justify-self:start}
+ #result{font-weight:600;margin:0} .ok{color:#15803d} .bad{color:#b91c1c}
+ :focus-visible{outline:2px solid #2563eb;outline-offset:2px}
 </style>
-<h1>Maptcha GUI demo</h1>
-<p>Pick a type, solve the challenge (wait ~2s — the timing trap), submit.</p>
+<h1>Maptcha demo</h1>
+<p>Select a challenge type, solve it (allow at least 2 seconds), and submit the form. Verification runs on this server.</p>
 <div class="types" role="group" aria-label="Captcha type">
  ${['math','sequence','code','word','shapes'].map((t,i)=>`<button type="button" data-type="${t}" aria-pressed="${i===0}">${t}</button>`).join('')}
 </div>

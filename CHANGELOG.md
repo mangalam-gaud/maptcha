@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.3
+- Widget: fix WebCrypto `importKey` algorithm form for Chrome/Edge (PoW
+  could never complete there); PoW errors no longer erase the rendered
+  challenge. Standard-form widget styling; word options are plain radio rows.
+- README demo media is now a real screenshot of the running demo
+  (`assets/screenshot.png`), replacing the synthetic GIF.
+
 ## 1.2.2
 - README demo GIF; launch kit (`docs/LAUNCH.md`); npm-ready package metadata
   (`private` removed — publishing needs only `npm login && npm publish`).

@@ -1,15 +1,18 @@
-.maptcha { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-.maptcha-prompt { font-weight: 600; flex-basis: 100%; margin: 0; }
+.maptcha { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-family: inherit; }
+.maptcha-prompt { font-weight: 600; flex-basis: 100%; margin: 0 0 .25rem; }
 .maptcha-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.maptcha [data-text] { padding: .4rem .5rem; font: inherit; min-width: 8rem; }
-.maptcha [data-refresh], .maptcha [data-fallback] { font: inherit; background: none; border: 1px solid currentColor; border-radius: .375rem; padding: .35rem .6rem; cursor: pointer; }
-.maptcha :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.maptcha [data-text] { padding: .5rem .75rem; font: inherit; min-width: 12rem; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: inherit; }
+.maptcha [data-text]:focus { border-color: #2563eb; outline: 2px solid rgba(37,99,235,.25); outline-offset: 0; }
+.maptcha [data-refresh], .maptcha [data-fallback] { font: inherit; font-size: .875rem; background: #fff; color: #334155; border: 1px solid #cbd5e1; border-radius: 6px; padding: .45rem .8rem; cursor: pointer; }
+.maptcha [data-refresh]:hover, .maptcha [data-fallback]:hover { background: #f8fafc; }
+.maptcha :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
 .maptcha [data-error] { color: #b3261e; flex-basis: 100%; margin: 0; }
-.maptcha-chip { border: 1px solid currentColor; border-radius: 999px; padding: .3rem .7rem; cursor: pointer; margin-right: .4rem; display: inline-block; }
+.maptcha-option { display: block; padding: .35rem 0; cursor: pointer; }
+.maptcha-option input { accent-color: #2563eb; margin-right: .5rem; }
 .maptcha-grid { display: grid; grid-template-columns: repeat(3, 64px); gap: .4rem; }
-.maptcha-grid [data-tile] { background: #f8fafc; border: 2px solid #cbd5e1; border-radius: .5rem; padding: .3rem; cursor: pointer; }
-.maptcha-grid [data-tile].is-selected { border-color: #1d4ed8; background: #eff6ff; }
-.maptcha-brand { flex-basis: 100%; margin: 0; font-size: .72rem; color: #64748b; }
+.maptcha-grid [data-tile] { background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: .3rem; cursor: pointer; }
+.maptcha-grid [data-tile].is-selected { border-color: #2563eb; background: #eff6ff; }
+.maptcha-brand { flex-basis: 100%; margin: .35rem 0 0; font-size: .72rem; color: #64748b; }
 .maptcha-brand a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .maptcha-honeypot { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .maptcha * { transition: none; } }

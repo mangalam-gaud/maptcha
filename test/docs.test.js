@@ -18,7 +18,7 @@ const REQUIRED_FILES = [
   'python/maptcha.py', 'python/totp.py',
   'examples/express-server.js', 'examples/demo-server.js', 'examples/nextjs-route.js',
   'examples/python-flask.py', 'examples/python_fastapi.py',
-  'templates/form.html', 'scripts/ask.js', 'logo.svg', 'assets/demo.gif',
+  'templates/form.html', 'scripts/ask.js', 'logo.svg', 'assets/screenshot.png',
   'scripts/bench.mjs', 'scripts/deploy-netlify.ps1', 'scripts/deploy-netlify.sh',
 ];
 

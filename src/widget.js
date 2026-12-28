@@ -5,7 +5,7 @@
 
 async function solvePow(challengeId, salt, bits) {
   const enc = new TextEncoder();
-  const key = await crypto.subtle.importKey('raw', enc.encode(challengeId), 'HMAC', false, ['sign']);
+  const key = await crypto.subtle.importKey('raw', enc.encode(challengeId), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   for (let nonce = 0; ; nonce++) {
     const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(`${salt}:${nonce}`)));
     let remaining = bits, ok = true;
@@ -63,7 +63,14 @@ function build(root) {
       promptEl.textContent = data.question || data.prompt || '';
       idInput.value = data.challengeId;
       render(data); // show input immediately; solving PoW must not block the UI
-      if (data.pow) powInput.value = await solvePow(data.challengeId, data.pow.salt, data.pow.bits);
+      if (data.pow) {
+        try {
+          powInput.value = await solvePow(data.challengeId, data.pow.salt, data.pow.bits);
+        } catch {
+          error.textContent = 'Proof-of-work could not be completed in this browser. Use “New question” to retry.';
+          error.hidden = false;
+        }
+      }
     } catch {
       promptEl.textContent = 'Security question unavailable.';
       error.textContent = 'Could not load the security question. Use “New question” to retry.';
@@ -88,8 +95,8 @@ function build(root) {
       textInput('text');
     } else if (data.type === 'word' && data.options) {
       promptEl.textContent = `Select: ${promptEl.textContent}`;
-      inputWrap.innerHTML = data.options.map((o, i) =>
-        `<label class="maptcha-chip"><input type="radio" name="maptcha-word-pick" value="${o}" required> ${o}</label>`).join('');
+      inputWrap.innerHTML = data.options.map((o) =>
+        `<label class="maptcha-option"><input type="radio" name="maptcha-word-pick" value="${o}" required>${o}</label>`).join('');
       inputWrap.querySelectorAll('input').forEach((r) =>
         r.addEventListener('change', () => { answerHidden.value = r.value; }));
     } else if (data.type === 'shapes' && data.tiles) {

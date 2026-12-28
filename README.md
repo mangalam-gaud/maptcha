@@ -20,7 +20,7 @@
 ---
 
 <p align="center">
-  <img src="assets/demo.gif" alt="Maptcha demo: solve the challenge, get verified" width="720">
+  <img src="assets/screenshot.png" alt="Maptcha demo form with a math challenge" width="720">
 </p>
 
 Maptcha replaces paid third-party captchas (reCAPTCHA, hCaptcha) with a
