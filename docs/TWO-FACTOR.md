@@ -74,3 +74,10 @@ if result["ok"]:
 ```
 
 Verified against the official RFC 6238 Appendix B vectors (SHA-1, 8-digit and 6-digit) in `test/totp.test.js` / `test/test_totp.py`.
+
+## Complete login examples (copy-paste)
+
+- `examples/express-totp-login.js` — register → login (captcha + password) → step-up verify, QR enrollment via `qrcode`, recovery codes. Run: `npm i express qrcode`, set `MAPTCHA_SECRET` + `TOTP_ENCRYPTION_KEY`, `node examples/express-totp-login.js`.
+- `examples/python-flask-totp.py` — same flow in Flask (`pip install flask 'qrcode[pil]' cryptography`). Covered end-to-end by `test/test_totp_examples.py` (enroll → confirm → login step-up → verify → recovery code).
+
+Both keep users in memory for clarity; persist `totpSecretEnc`/`totp_secret_enc`, `lastUsedStep`/`totp_last_step`, and the recovery **hashes** in your database, and always pass the submitted `maptcha_pow_nonce` through to `verify()` when PoW is on.

@@ -170,8 +170,16 @@ fails `too_fast`. Then record the integration in your project's
 `metadata.json` (`"maptcha"` section — template `templates/metadata.json`,
 wizard `node scripts/ask.js --write` merges it, preserving other keys).
 Then run this repo's suites:
-`npm test`, `python test/test_maptcha.py`, `python test/test_totp.py`,
-`python test/test_flask_example.py`, `python test/test_fastapi_example.py`.
+`npm test` (incl. real-browser E2E), `python test/test_maptcha.py`,
+`python test/test_totp.py`, `python test/test_flask_example.py`,
+`python test/test_fastapi_example.py`, `python test/test_totp_examples.py`.
+
+## 9b. Complete login example (captcha + 2FA)
+
+`examples/express-totp-login.js` and `examples/python-flask-totp.py` show the
+composed flow: register → login (captcha verified first, then password) →
+TOTP step-up with QR enrollment and single-use recovery codes. Copy whichever
+matches your stack; persist the encrypted secret, last-used step, and hashes.
 
 ## 10. Troubleshooting (reason → cause → fix)
 

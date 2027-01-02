@@ -120,9 +120,12 @@ and `oddone` require the JS widget.
 
 After wiring, record the integration in the target project's `metadata.json`
 under a top-level `"maptcha"` key (template: `templates/metadata.json`;
-wizard: `node scripts/ask.js --write` merges it, preserving other keys):
+wizard: `node scripts/ask.js --write` merges it, preserving other keys;
+validate with `node scripts/check-metadata.mjs <path>`):
 version, source URL, types/difficulty/powBits/purpose/bindIp/endpoints,
 2FA enabled + encryption env var name. Never put secrets in it.
+Complete reference login flows (captcha + password + TOTP step-up + recovery):
+`examples/express-totp-login.js`, `examples/python-flask-totp.py`.
 
 ## Step 6 — Error reasons mean exactly this
 
@@ -135,7 +138,10 @@ never retry the same challenge id expecting success.
 
 ## Non-negotiables
 
-Server-side verification only · never send answer/hash/secret to the browser ·
+Secure by default in your wiring: `powBits` 12–16 on auth endpoints, `purpose`
+set on both sides, `allowedTypes` restricted per surface (the library defaults
+are permissive — your configuration must not be) · server-side verification
+only · never send answer/hash/secret/target/tolerance to the browser ·
 single-use + expiry · constant-time compares (already inside the cores — don't
 roll your own) · fail closed on missing secret/store errors · keep honeypot +
 min-fill-time on · rate limits on (note: Next adapter with `trustProxyIp: false`

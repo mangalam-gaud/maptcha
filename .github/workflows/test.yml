@@ -15,9 +15,10 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '${{ matrix.python }}' }
       - run: npm install --ignore-scripts # devDeps only (express, jsdom, for adapter/DOM tests)
-      - run: pip install flask fastapi httpx python-multipart
+      - run: pip install flask fastapi httpx python-multipart qrcode cryptography
       - run: node --test test/core.test.js test/types.test.js test/e2e.test.js test/adapters.test.js test/playground.test.js test/next-real.test.js test/totp.test.js test/docs.test.js test/redis-live.test.js
-      - run: python test/test_maptcha.py && python test/test_totp.py && python test/test_flask_example.py && python test/test_fastapi_example.py && python test/test_redis_live.py
+      - run: python test/test_maptcha.py && python test/test_totp.py && python test/test_flask_example.py && python test/test_fastapi_example.py && python test/test_totp_examples.py && python test/test_redis_live.py
+      - run: node scripts/check-metadata.mjs templates/metadata.json
       - run: node --check src/core.js && node --check src/widget.js && node --check examples/demo-server.js
   express4:
     # Adapter tests otherwise only prove Express 5; most production is v4.
@@ -55,6 +56,16 @@ jobs:
       - run: npm install --ignore-scripts
       - run: pip install redis cryptography
       - run: node --test test/redis-live.test.js && python test/test_redis_live.py
+  browser-e2e:
+    # Real Chromium driving the real widget + demo server (PoW included).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm install --ignore-scripts
+      - run: npx playwright-core install --with-deps chromium
+      - run: node --test test/browser-e2e.test.js
   python39:
     # README claims Python ≥3.9 — prove it on ubuntu-22.04 (last runner with 3.9).
     runs-on: ubuntu-22.04
