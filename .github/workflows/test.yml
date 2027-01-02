@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '${{ matrix.python }}' }
       - run: npm install --ignore-scripts # devDeps only (express, jsdom, for adapter/DOM tests)
-      - run: pip install flask fastapi httpx python-multipart qrcode cryptography
+      - run: pip install flask fastapi httpx python-multipart "qrcode[pil]" cryptography Pillow
       - run: node --test test/core.test.js test/types.test.js test/e2e.test.js test/adapters.test.js test/playground.test.js test/next-real.test.js test/totp.test.js test/docs.test.js test/redis-live.test.js
       - run: python test/test_maptcha.py && python test/test_totp.py && python test/test_flask_example.py && python test/test_fastapi_example.py && python test/test_totp_examples.py && python test/test_redis_live.py
       - run: node scripts/check-metadata.mjs templates/metadata.json
