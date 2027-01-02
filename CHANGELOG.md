@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.4.1
+- Slider records store only an HMAC set of in-tolerance positions (no
+  plaintext target/tolerance anywhere, server or wire).
+- Adaptive escalation is shared-capable: `createRedisFailureTracker` /
+  `RedisFailureTracker` injection points in both cores.
+- Real-browser E2E in CI (Chromium drives the actual widget + demo server,
+  incl. proof-of-work).
+- Complete TOTP login examples (Express + Flask, QR enrollment, recovery
+  codes) with end-to-end tests; `scripts/check-metadata.mjs` validator;
+  PWA worker v3 with per-page offline fallback. v1.4.0 superseded.
+
 ## 1.4.0
 - Harder, adaptive challenges (researched against OWASP Bot Management guidance):
   difficulty tiers (`low|normal|high` — bigger math operands, quadratic
