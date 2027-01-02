@@ -1,7 +1,10 @@
 {
+  "id": "/",
+  "scope": "/",
+  "lang": "en",
   "name": "Maptcha",
   "short_name": "Maptcha",
-  "description": "Self-hosted CAPTCHA. Zero dependencies.",
+  "description": "Self-hosted CAPTCHA and two-factor authentication. Zero dependencies.",
   "start_url": "/",
   "display": "standalone",
   "theme_color": "#12211B",

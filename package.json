@@ -1,7 +1,7 @@
 {
   "name": "maptcha",
-  "version": "1.3.0",
-  "description": "Self-hosted, dependency-free CAPTCHA. Server-generated challenges, HMAC-stored answers, single-use, expiring. Alternative to paid/third-party captchas.",
+  "version": "1.4.0",
+  "description": "Self-hosted, dependency-free CAPTCHA + TOTP 2FA. Adaptive proof-of-work, difficulty tiers, HMAC-stored answers, single-use, expiring. Alternative to paid/third-party captchas.",
   "type": "module",
   "license": "MIT",
   "author": "Mangalam Gaud",

@@ -2,7 +2,8 @@
 // `answer` is server-only (core.js HMACs it); everything else is safe to send.
 import { CODE_CHARSET, renderCodeSvg } from './font.js';
 
-export const CHALLENGE_TYPES = ['math', 'sequence', 'code', 'word', 'shapes'];
+export const CHALLENGE_TYPES = ['math', 'sequence', 'code', 'word', 'shapes', 'slider', 'oddone'];
+export const DIFFICULTIES = ['low', 'normal', 'high'];
 
 const int = (rng, min, max) => min + Math.floor(rng() * (max - min + 1));
 const pick = (rng, arr) => arr[Math.floor(rng() * arr.length)];
@@ -12,18 +13,27 @@ function shuffle(rng, arr) {
   return a;
 }
 
-export function genMath(rng) {
+export function genMath(rng, difficulty = 'normal') {
+  const R = difficulty === 'high' ? [12, 99] : difficulty === 'low' ? [2, 19] : [3, 49];
   const kind = int(rng, 0, 3);
-  if (kind === 0) { const a = int(rng, 3, 49), b = int(rng, 3, 49); return { prompt: `${a} + ${b} = ?`, answer: String(a + b) }; }
-  if (kind === 1) { const a = int(rng, 10, 99), b = int(rng, 2, a - 1); return { prompt: `${a} − ${b} = ?`, answer: String(a - b) }; }
-  if (kind === 2) { const a = int(rng, 3, 15), b = int(rng, 3, 12); return { prompt: `${a} × ${b} = ?`, answer: String(a * b) }; }
-  const b = int(rng, 3, 12), ans = int(rng, 3, 15);
+  if (kind === 0) { const a = int(rng, R[0], R[1]), b = int(rng, R[0], R[1]); return { prompt: `${a} + ${b} = ?`, answer: String(a + b) }; }
+  if (kind === 1) { const a = int(rng, 20, difficulty === 'high' ? 999 : 99), b = int(rng, 2, a - 1); return { prompt: `${a} − ${b} = ?`, answer: String(a - b) }; }
+  if (kind === 2) { const a = int(rng, 3, difficulty === 'high' ? 99 : 15), b = int(rng, 3, difficulty === 'high' ? 19 : 12); return { prompt: `${a} × ${b} = ?`, answer: String(a * b) }; }
+  const b = int(rng, 3, difficulty === 'high' ? 19 : 12), ans = int(rng, 3, difficulty === 'high' ? 49 : 15);
   return { prompt: `${b * ans} ÷ ${b} = ?`, answer: String(ans) };
 }
 
-export function genSequence(rng) {
-  if (rng() < 0.65) {
-    const start = int(rng, 1, 20), step = int(rng, 2, 9);
+export function genSequence(rng, difficulty = 'normal') {
+  const roll = rng();
+  if (difficulty === 'high' && roll < 0.4) {
+    // Quadratic: constant second difference.
+    const a = int(rng, 1, 3), b = int(rng, 1, 9), c = int(rng, 1, 9);
+    const f = (n) => a * n * n + b * n + c;
+    const seq = [0, 1, 2, 3].map(f);
+    return { prompt: `${seq.join(', ')}, ?`, answer: String(f(4)) };
+  }
+  if (roll < 0.65) {
+    const start = int(rng, 1, 20), step = int(rng, 2, difficulty === 'high' ? 19 : 9);
     const seq = [0, 1, 2, 3].map((i) => start + i * step);
     return { prompt: `${seq.join(', ')}, ?`, answer: String(start + 4 * step) };
   }
@@ -32,10 +42,10 @@ export function genSequence(rng) {
   return { prompt: `${seq.join(', ')}, ?`, answer: String(start * factor ** 4) };
 }
 
-export function genCode(rng) {
-  const length = 5;
+export function genCode(rng, difficulty = 'normal') {
+  const length = difficulty === 'high' ? 6 : difficulty === 'low' ? 4 : 5;
   const code = Array.from({ length }, () => pick(rng, [...CODE_CHARSET])).join('');
-  return { prompt: 'Type the characters shown in the image', answer: code, svg: renderCodeSvg(code, rng) };
+  return { prompt: 'Type the characters shown in the image', answer: code, svg: renderCodeSvg(code, rng, { noise: difficulty }) };
 }
 
 export const WORD_SETS = [
@@ -73,7 +83,18 @@ const PATHS = {
   diamond: '<path d="M32 6 L56 32 L32 58 L8 32 Z"/>',
 };
 
-export function shapeSvg(name, color, rng = Math.random) {
+export function shapeSvg(name, color, rng = Math.random, { plain = false } = {}) {
+  if (plain) {
+    const bodies = {
+      circle: '<ellipse cx="32" cy="32" rx="22" ry="22"/>',
+      square: '<rect x="12" y="12" width="40" height="40" rx="4"/>',
+      triangle: '<polygon points="32,8 58,54 6,54"/>',
+      diamond: '<polygon points="32,6 56,32 32,58 8,32"/>',
+      star: '<polygon points="32,8 39,25 57,25 43,36 48,54 32,43 16,54 21,36 7,25 25,25"/>',
+      heart: PATHS.heart,
+    };
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="56" height="56" fill="${color}" aria-hidden="true">${bodies[name] || PATHS[name]}</svg>`;
+  }
   // Per-tile jitter (rotation, scale, vertex noise) so no two tiles share an
   // identical path string. Note: rasterised shapes remain vision-classifiable —
   // this raises bot-fingerprinting cost, it does not make shapes un-solvable.
@@ -97,34 +118,75 @@ export function shapeSvg(name, color, rng = Math.random) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="56" height="56" fill="${color}" aria-hidden="true"><g transform="rotate(${rot} 32 32) scale(${scale}) translate(${((1 - scale) * 32 / scale + (rng() - 0.5) * 4).toFixed(1)} ${(1 - scale) * 32 / scale})">${body}</g></svg>`;
 }
 
-export function genShapes(rng) {
+export function genShapes(rng, difficulty = 'normal') {
+  const grid = difficulty === 'high' ? 4 : 3;
+  const total = grid * grid;
   const target = pick(rng, SHAPES);
   const others = SHAPES.filter((s) => s !== target);
-  const targetCount = int(rng, 2, 4);
+  const targetCount = difficulty === 'high' ? int(rng, 4, 6) : difficulty === 'low' ? int(rng, 2, 3) : int(rng, 2, 4);
   const tiles = [];
-  for (let i = 0; i < 9; i++) tiles.push({ shape: pick(rng, others), target: false });
-  const spots = shuffle(rng, [0, 1, 2, 3, 4, 5, 6, 7, 8]).slice(0, targetCount);
+  for (let i = 0; i < total; i++) tiles.push({ shape: pick(rng, others), target: false });
+  const spots = shuffle(rng, Array.from({ length: total }, (_, i) => i)).slice(0, targetCount);
   for (const i of spots) tiles[i] = { shape: target, target: true };
   const answer = tiles.map((t, i) => (t.target ? i : -1)).filter((i) => i >= 0).join(',');
   return {
     prompt: `Select all ${target}s`,
     answer,
+    grid,
     tiles: tiles.map((t) => ({ svg: shapeSvg(t.shape, pick(rng, SHAPE_COLORS), rng) })),
   };
 }
 
-const GENERATORS = { math: genMath, sequence: genSequence, code: genCode, word: genWord, shapes: genShapes };
+export function genSlider(rng, difficulty = 'normal') {
+  const target = int(rng, 35, 80); // percent position of the frame
+  const tolerance = difficulty === 'high' ? 2 : difficulty === 'low' ? 8 : 4;
+  const piece = pick(rng, SHAPES);
+  const color = pick(rng, SHAPE_COLORS);
+  const x = Math.round((target / 100) * 356); // frame left edge in 400-wide scene
+  const bgSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 180" width="400" height="180" aria-hidden="true">`
+    + `<rect width="400" height="180" fill="#e0f2fe"/>`
+    + `<circle cx="330" cy="38" r="22" fill="#facc15"/>`
+    + `<path d="M0 180 L0 120 Q100 70 200 115 T400 105 L400 180 Z" fill="#86efac"/>`
+    + `<rect x="${x}" y="52" width="44" height="76" rx="8" fill="none" stroke="#0f172a" stroke-width="3" stroke-dasharray="7 6"/></svg>`;
+  return {
+    prompt: 'Drag the piece into the dashed frame',
+    answer: String(target),
+    // NOTE: tolerance is intentionally NOT in this public object. It stays in
+    // the server record (core.js derives it from difficulty) so clients cannot
+    // tune guesses to the acceptance window.
+    slider: { startPct: 0, bgSvg, pieceSvg: shapeSvg(piece, color, rng, { plain: true }) },
+  };
+}
 
-/** Generate one challenge by type (default math). Answer stays server-side. */
-export function generateChallenge(type = 'math', rng = Math.random) {
+export function genOddOne(rng, difficulty = 'normal') {
+  const grid = difficulty === 'high' ? 4 : 3;
+  const total = grid * grid;
+  const shape = pick(rng, SHAPES);
+  const baseColor = pick(rng, SHAPE_COLORS);
+  const oddColor = pick(rng, SHAPE_COLORS.filter((c) => c !== baseColor));
+  const oddIndex = int(rng, 0, total - 1);
+  const tiles = Array.from({ length: total }, (_, i) => ({
+    svg: shapeSvg(shape, i === oddIndex ? oddColor : baseColor, rng, { plain: true }),
+  }));
+  return { prompt: 'Select the tile that is different', answer: String(oddIndex), grid, tiles };
+}
+
+const GENERATORS = { math: genMath, sequence: genSequence, code: genCode, word: genWord, shapes: genShapes, slider: genSlider, oddone: genOddOne };
+
+/** Generate one challenge by type (default math) and difficulty. Answer stays server-side. */
+export function generateChallenge(type = 'math', rng = Math.random, difficulty = 'normal') {
   const gen = GENERATORS[type] || genMath;
-  const result = gen(rng);
-  return { type: GENERATORS[type] ? type : 'math', ...result };
+  const result = gen(rng, difficulty);
+  return { type: GENERATORS[type] ? type : 'math', difficulty, ...result };
 }
 
 /** Canonical form stored/compared per type. */
 export function normalizeAnswer(type, answer) {
   const raw = String(answer ?? '');
+  if (type === 'slider') {
+    const n = parseInt(raw.trim(), 10);
+    return Number.isInteger(n) ? String(Math.min(100, Math.max(0, n))) : '';
+  }
   if (type === 'code') return raw.trim().toUpperCase().replace(/\s/g, '');
   if (type === 'shapes') {
     const nums = raw.split(',').map((s) => parseInt(s.trim(), 10)).filter((n) => Number.isInteger(n));

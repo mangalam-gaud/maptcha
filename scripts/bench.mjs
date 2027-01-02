@@ -10,7 +10,7 @@ const N = Number(process.argv[2] || 2000);
 const secret = process.env.MAPTCHA_SECRET || 'bench-secret-at-least-32-characters-long!!';
 const captcha = createMaptcha({ secret, store: createMemoryStore(), minFillMs: 0, issueLimit: N * 10, verifyLimit: N * 10 });
 
-for (const type of ['math', 'sequence', 'code', 'word', 'shapes']) {
+for (const type of ['math', 'sequence', 'code', 'word', 'shapes', 'slider', 'oddone']) {
   const t0 = performance.now();
   let ok = 0;
   for (let i = 0; i < N; i++) {

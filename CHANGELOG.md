@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.4.0
+- Harder, adaptive challenges (researched against OWASP Bot Management guidance):
+  difficulty tiers (`low|normal|high` — bigger math operands, quadratic
+  sequences, longer/noisier codes, 4×4 grids, tighter slider tolerance) and
+  adaptive proof-of-work escalation (+1 bit per failed verify per IP, cap
+  base+8, shared-capable via `failureTracker`/`failure_tracker`).
+- New types: `slider` (drag piece into frame; target/tolerance never leave
+  the server) and `oddone` (select the different tile). Seven types total,
+  both languages, widget + demo + webapp playground covered.
+- PWA: service worker (`webapp/sw.js`, cache-first statics, offline fallback),
+  installable manifest fields, offline page; registration is HTTPS/localhost-gated.
+- `metadata.json` recording flow: `templates/metadata.json` + wizard
+  (`scripts/ask.js --write`) merges a `"maptcha"` section into the consuming
+  project's `metadata.json` (preserving other keys, refusing malformed JSON).
+- Skill/docs synced (API, INTEGRATION, CAPTCHA-TYPES, SECURITY, SKILL) with
+  anti-drift tests extended to the new files and APIs.
+
 ## 1.3.0
 - Webapp motion layer (`webapp/motion.js`, GSAP + ScrollTrigger via CDN,
   fully guarded): hero intro timeline, pointer-tracked 3D tilt on the

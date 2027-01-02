@@ -23,6 +23,32 @@ export function createRedisRateLimiter({ client, limit, windowMs, keyPrefix = 'm
     },
   };
 }
+/**
+ * Shared adaptive-escalation tracker over Redis: failed verifications per IP
+ * in a rolling window (atomic INCR via Lua). counts(ip) -> n; record(ip);
+ * reset(ip). Plug into createMaptcha as { failureTracker } so escalation is
+ * shared across instances instead of per-process. Cap is applied by core.
+ */
+export function createRedisFailureTracker({ client, windowMs = 10 * 60 * 1000, keyPrefix = 'maptcha:fail:' } = {}) {
+  if (!client) throw new Error('maptcha: createRedisFailureTracker requires { client }');
+  const countScript = 'local v=redis.call("GET",KEYS[1]); return v or "0"';
+  return {
+    async count(ip) {
+      if (!ip) return 0;
+      return Number(await evalScript(client, countScript, [`${keyPrefix}${ip}`], []));
+    },
+    async record(ip) {
+      if (!ip) return;
+      const script = 'local c=redis.call("INCR",KEYS[1]); if c==1 then redis.call("PEXPIRE",KEYS[1],ARGV[1]); end; return c';
+      await evalScript(client, script, [`${keyPrefix}${ip}`], [String(windowMs)]);
+    },
+    async reset(ip) {
+      if (!ip) return;
+      if (typeof client.del === 'function') await client.del(`${keyPrefix}${ip}`);
+    },
+  };
+}
+
 export function createRedisStore({ client, keyPrefix = 'maptcha:', now = () => Date.now() } = {}) {
   if (!client) throw new Error('maptcha: createRedisStore requires a redis client (e.g. from `redis` or `ioredis`)');
   const key = (id) => `${keyPrefix}${id}`;

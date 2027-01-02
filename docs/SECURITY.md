@@ -10,6 +10,7 @@
 | Challenge harvesting / farming | Issue rate-limited per IP; 5-min expiry; ids are 128-bit random |
 | Bot form submission without reading | Honeypot field (`maptcha_website`) + min-fill-time (default 2 s) |
 | Scripted abuse at scale | Optional proof-of-work (12–16 bits) forces CPU cost per challenge |
+| Repeat failures from one IP | Adaptive escalation: each failed verify raises that IP's next PoW by +1 bit (cap base+8, 10-min window, reset on success — shared via `failureTracker`/`failure_tracker` in Redis deployments) |
 | Cross-IP challenge sharing | Optional `bindIp`: challenge bound to issuing IP hash |
 | Timing attacks on the compare | `timingSafeEqual` / `hmac.compare_digest` |
 | Weak/missing secret | Construction throws if `MAPTCHA_SECRET` < 32 chars, < 12 distinct chars, or a repeating pattern (fail closed) |
@@ -26,6 +27,12 @@
 - `shapes`: needs vision over inline SVG tiles; vision models can solve it.
   Tiles are randomized per render (rotation/scale/vertex jitter) so no two
   share an identical path string — that raises fingerprinting cost only.
+- `slider`: position verified server-side within a difficulty tolerance
+  (±2/4/8 percent); the target and tolerance are never sent to the client.
+  Scriptable with vision/CV — treat as interaction friction, and always keep
+  the math fallback (WCAG 2.5.7 dragging + G144 alternative-modality).
+- `oddone`: all tiles share one shape; exactly one differs in color. Plain
+  (unjittered) rendering keeps the difference semantic, not an artifact hunt.
 - Restrict `allowedTypes` per surface so an attacker cannot downgrade an
   auth endpoint to the weakest type.
 
@@ -59,14 +66,18 @@
 - [ ] CORS: same-origin by default; never `*` with credentials
 - [ ] Verify **before** any other processing on the protected route; reject on `ok:false`
 - [ ] Log failures (reason + IP) — alert on spikes of `wrong_answer`/`rate_limited`
-- [ ] Keep honeypot + `minFillMs` on; enable `powBits` (12–16) on auth endpoints
+- [ ] Keep honeypot + `minFillMs` on; enable `powBits` (12–16) on auth endpoints (adaptive escalation then punishes repeat failures automatically)
+- [ ] Record the integration in your project's `metadata.json` (`"maptcha"` section — template: `templates/metadata.json`, wizard: `scripts/ask.js --write`)
 - [ ] CSP: widget needs no inline script if served as a file; `connect-src 'self'`
 
 ## Data stored
 
 Per challenge, server-side only, deleted on consume/expiry sweep:
 `answerMac`, `issuedAt`, `expiresAt`, optional `ipMac`, `powSalt`, `powBits`,
-optional `purpose`. No answer, no email, no fingerprint. IP itself is never
-stored — only its HMAC when `bindIp` is on (and rate-limit keys in memory/Redis).
+optional `purpose`, `difficulty`, and for `slider` only: `sliderMacs` (the
+HMAC set of every in-tolerance position — never the plaintext target or
+tolerance). No answer, no email, no fingerprint. IP itself is never
+stored — only its HMAC when `bindIp` is on (and rate-limit/failure-counter
+keys in memory/Redis).
 2FA adds, per user: encrypted TOTP secret, `totpLastStep`, hashed recovery
 codes (see `docs/TWO-FACTOR.md`) — never plaintext secrets or codes.

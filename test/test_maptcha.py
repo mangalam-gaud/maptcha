@@ -70,7 +70,7 @@ class SeededRng:
 
 def test_all_types_generate_and_roundtrip():
     from maptcha import generate_challenge, CHALLENGE_TYPES
-    assert CHALLENGE_TYPES == ["math", "sequence", "code", "word", "shapes"]
+    assert CHALLENGE_TYPES == ["math", "sequence", "code", "word", "shapes", "slider", "oddone"]
     for ctype in CHALLENGE_TYPES:
         g = generate_challenge(ctype, SeededRng(99))
         assert g["answer"], ctype
@@ -80,6 +80,12 @@ def test_all_types_generate_and_roundtrip():
             assert g["answer"] in g["options"]
         if ctype == "shapes":
             assert len(g["tiles"]) == 9
+        if ctype == "slider":
+            assert "target" not in g["slider"] and "<svg" in g["slider"]["bgSvg"]
+        if ctype == "oddone":
+            assert len(g["tiles"]) == 9
+            svgs = [t["svg"] for t in g["tiles"]]
+            assert len(set(svgs)) == 2  # eight identical + one different
         # round-trip through a fresh instance seeded identically
         captcha, _ = make(rng=SeededRng(99))
         issued = captcha.issue(ip="2.2.2.2", ctype=ctype)
@@ -148,6 +154,22 @@ def test_pow_non_byte_multiple_bits():
     assert not pow_matches(cid, salt, str(nonce), 256)
 
 
+def test_difficulty_and_adaptive_pow():
+    captcha, _ = make(rng=SeededRng(99), pow_bits=4)
+    assert captcha.issue(ip="9.9.9.9", ctype="math", difficulty="extreme") == {"ok": False, "reason": "invalid_difficulty"}
+    first = captcha.issue(ip="9.9.9.9", ctype="math")
+    assert first["pow"]["bits"] == 4
+    captcha.verify(first["challenge_id"], "wrong", ip="9.9.9.9")
+    second = captcha.issue(ip="9.9.9.9", ctype="math")
+    assert second["pow"]["bits"] == 5  # one failure escalates +1 bit for this IP
+    # slider tolerance via round-trip with off-by-3 answer
+    from maptcha import generate_challenge as gc
+    expected = gc("slider", SeededRng(99))
+    c2, _ = make(rng=SeededRng(99))
+    issued = c2.issue(ip="7.7.7.7", ctype="slider")
+    assert c2.verify(issued["challenge_id"], str(int(expected["answer"]) + 3), ip="7.7.7.7") == {"ok": True}
+
+
 if __name__ == "__main__":
     test_short_secret_rejected()
     test_issue_verify_and_replay()
@@ -156,5 +178,6 @@ if __name__ == "__main__":
     test_allowed_types()
     test_purpose_and_entropy()
     test_redis_store()
+    test_difficulty_and_adaptive_pow()
     test_pow_non_byte_multiple_bits()
     print("python maptcha tests passed")

@@ -70,7 +70,7 @@ export function createMaptchaHandler(captcha, { purpose = null } = {}) {
     try {
       const body = await readBody(req);
       if (url.pathname.endsWith('/challenge')) {
-        const result = await captcha.issue({ ip: clientIp(req), type: body.type || 'math', purpose });
+        const result = await captcha.issue({ ip: clientIp(req), type: body.type || 'math', purpose, difficulty: body.difficulty || 'normal' });
         if (!result.ok) return sendJson(res, result.reason === 'rate_limited' ? 429 : 400, { ok: false, reason: result.reason });
         const { ok, ...publicFields } = result;
         return sendJson(res, 200, { ok: true, ...publicFields });

@@ -130,6 +130,28 @@ test('totp demo: secret shown, wrong code handled gracefully', skipOpts, async (
   assert.match(text, /Wrong|WebCrypto|Verified/, `result was: "${text}"`);
 });
 
+test('playground: slider renders range + piece, oddone selects single tile', skipOpts, async () => {
+  const doc = dom.window.document;
+  clickTab('slider');
+  await sleep(150);
+  assert.ok(doc.querySelector('[data-piece]'), 'slider piece missing');
+  const range = doc.querySelector('#play-answer[type="range"]');
+  assert.ok(range, 'slider range missing');
+  range.value = '55';
+  range.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+  assert.match(doc.querySelector('[data-piece]').getAttribute('style') || '', /55%/);
+  clickTab('oddone');
+  await sleep(100);
+  const tiles = doc.querySelectorAll('[data-tile]');
+  assert.equal(tiles.length, 9);
+  tiles[3].click();
+  assert.equal(tiles[3].getAttribute('aria-pressed'), 'true');
+  await sleep(2100); // timing trap
+  doc.querySelector('#play-form').dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+  await sleep(150);
+  assert.match(doc.querySelector('#play-result').textContent, /Verified|Not quite/);
+});
+
 test('copy buttons: fallback engages when clipboard is unavailable', skipOpts, async () => {
   const doc = dom.window.document;
   const btn = doc.querySelector('[data-copy]');

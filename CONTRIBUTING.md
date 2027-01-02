@@ -5,7 +5,7 @@ Zero runtime dependencies — keep it that way (Node ≥18 / Python ≥3.9 stdli
 ```bash
 git clone https://github.com/mangalam-gaud/maptcha.git
 cd maptcha
-npm test                      # JS suite (41 tests incl. HTTP end-to-end + docs guard)
+npm test                      # JS suite (51 tests incl. HTTP end-to-end + docs guard)
 python test/test_maptcha.py   # Python captcha suite
 python test/test_totp.py      # Python 2FA suite
 python test/test_flask_example.py && python test/test_fastapi_example.py

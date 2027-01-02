@@ -1,0 +1,19 @@
+{
+  "maptcha": {
+    "version": "1.4.0",
+    "source": "https://github.com/mangalam-gaud/maptcha",
+    "captcha": {
+      "types": ["math"],
+      "difficulty": "normal",
+      "powBits": 14,
+      "purpose": "signup",
+      "bindIp": false,
+      "endpoints": ["/api/maptcha/challenge", "/api/maptcha/verify"]
+    },
+    "twoFactor": {
+      "enabled": false,
+      "encryptionEnv": "TOTP_ENCRYPTION_KEY"
+    },
+    "pwa": { "enabled": false }
+  }
+}

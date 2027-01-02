@@ -24,8 +24,14 @@ const F = {
 
 const COLORS = ['#1f2937', '#7f1d1d', '#14532d', '#1e3a8a', '#713f12'];
 
-/** Render a code string as a noisy SVG (answer exists only as pixels). */
-export function renderCodeSvg(code, rng = Math.random) {
+/** Render a code string as a noisy SVG (answer exists only as pixels).
+ *  opts.noise: 'low' | 'normal' | 'high' scales line/dot/strike density and rotation. */
+export function renderCodeSvg(code, rng = Math.random, { noise = 'normal' } = {}) {
+  const NOISE = {
+    low: { lines: 3, dots: 25, fgLines: 1, rot: 10 },
+    normal: { lines: 5, dots: 40, fgLines: 2, rot: 16 },
+    high: { lines: 9, dots: 90, fgLines: 4, rot: 24 },
+  }[noise] || { lines: 5, dots: 40, fgLines: 2, rot: 16 };
   const scale = 6, gap = 10, cellW = 5 * scale, cellH = 7 * scale, pad = 16;
   const width = pad * 2 + code.length * cellW + (code.length - 1) * gap;
   const height = pad * 2 + cellH;
@@ -33,7 +39,7 @@ export function renderCodeSvg(code, rng = Math.random) {
   let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Security code image">`;
   svg += `<rect width="${width}" height="${height}" fill="#f1f5f9"/>`;
   // noise lines + dots behind glyphs
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < NOISE.lines; i++) {
     const y1 = Math.floor(rng() * height), y2 = Math.floor(rng() * height);
     svg += `<line x1="0" y1="${y1}" x2="${width}" y2="${y2}" stroke="#94a3b8" stroke-width="1.5" opacity="0.7"/>`;
   }
@@ -41,7 +47,7 @@ export function renderCodeSvg(code, rng = Math.random) {
     const rows = F[ch].split('/');
     const x0 = pad + i * (cellW + gap);
     const y0 = pad + Math.floor((rng() - 0.5) * 8);
-    const rot = (rng() - 0.5) * 16;
+    const rot = (rng() - 0.5) * NOISE.rot;
     const color = pick(COLORS);
     const gs = pick([5, 6, 6, 6]); // per-glyph scale jitter: no identical template per glyph
     svg += `<g transform="rotate(${rot.toFixed(1)} ${x0 + cellW / 2} ${y0 + cellH / 2})" fill="${color}">`;
@@ -52,11 +58,11 @@ export function renderCodeSvg(code, rng = Math.random) {
     });
     svg += '</g>';
   });
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < NOISE.dots; i++) {
     svg += `<circle cx="${Math.floor(rng() * width)}" cy="${Math.floor(rng() * height)}" r="1.5" fill="#64748b" opacity="0.6"/>`;
   }
   // Foreground strikes over glyphs (drawn after, so OCR must separate them).
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < NOISE.fgLines; i++) {
     const y1 = Math.floor(rng() * height), y2 = Math.floor(rng() * height);
     svg += `<line x1="0" y1="${y1}" x2="${width}" y2="${y2}" stroke="#475569" stroke-width="1.2" opacity="0.5"/>`;
   }

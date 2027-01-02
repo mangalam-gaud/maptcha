@@ -55,7 +55,7 @@ function build(root) {
       const res = await fetch(`${root.dataset.endpoint || '/api/maptcha'}/challenge`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ type: currentType }),
+        body: JSON.stringify({ type: currentType, difficulty: root.dataset.difficulty || 'normal' }),
         credentials: 'same-origin',
       });
       if (!res.ok) throw new Error('challenge failed');
@@ -89,7 +89,7 @@ function build(root) {
 
   function render(data) {
     // Accessibility fallback: visual-only types always offer a text alternative.
-    fallbackBtn.hidden = !(data.type === 'code' || data.type === 'shapes');
+    fallbackBtn.hidden = !['code', 'shapes', 'slider', 'oddone'].includes(data.type);
     if (data.type === 'code' && data.svg) {
       visual.innerHTML = data.svg; // SVG pixels only; answer is not in the DOM text
       textInput('text');
@@ -115,6 +115,28 @@ function build(root) {
       });
       // keep required-validation off the hidden field for this type
       answerHidden.removeAttribute('required');
+      const grid = inputWrap.querySelector('.maptcha-grid');
+      if (grid && data.grid) grid.style.gridTemplateColumns = `repeat(${data.grid}, 64px)`;
+    } else if (data.type === 'oddone' && data.tiles) {
+      inputWrap.innerHTML = `<div class="maptcha-grid" role="group" aria-label="${data.prompt || data.question}" style="grid-template-columns:repeat(${data.grid || 3},64px)">${data.tiles.map((t, i) =>
+        `<button type="button" data-tile="${i}" aria-pressed="false" aria-label="Image ${i + 1}">${t.svg}</button>`).join('')}</div>`;
+      inputWrap.querySelectorAll('[data-tile]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          inputWrap.querySelectorAll('[data-tile]').forEach((b) => { b.setAttribute('aria-pressed', 'false'); b.classList.remove('is-selected'); });
+          btn.setAttribute('aria-pressed', 'true');
+          btn.classList.add('is-selected');
+          answerHidden.value = btn.dataset.tile;
+        });
+      });
+    } else if (data.type === 'slider' && data.slider) {
+      visual.innerHTML = `<div class="maptcha-slider">${data.slider.bgSvg}<div class="maptcha-piece" data-piece>${data.slider.pieceSvg}</div></div>`;
+      const piece = visual.querySelector('[data-piece]');
+      inputWrap.innerHTML = `<label class="maptcha-sr" for="">Drag position</label><input data-range type="range" min="0" max="100" step="1" value="0" aria-label="Position">`;
+      const range = inputWrap.querySelector('[data-range]');
+      range.addEventListener('input', () => {
+        piece.style.left = `${range.value}%`;
+        answerHidden.value = range.value;
+      });
     } else {
       textInput(data.type === 'sequence' || data.type === 'math' ? 'numeric' : 'text');
     }

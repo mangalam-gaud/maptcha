@@ -26,6 +26,9 @@ const PAGE = `<!doctype html>
  .types button{font:inherit;font-size:.9rem;padding:.45rem .8rem;border:1px solid #cbd5e1;background:#fff;color:#334155;cursor:pointer;margin-left:-1px}
  .types button:first-child{border-radius:6px 0 0 6px;margin-left:0}
  .types button:last-child{border-radius:0 6px 6px 0}
+ .types button:nth-child(3){border-radius:0}
+ .types button:nth-child(4){border-radius:0}
+ .types{flex-wrap:wrap;row-gap:0}
  .types button[aria-pressed=true]{background:#0f172a;color:#fff;border-color:#0f172a}
  form{display:grid;gap:.9rem;border:1px solid #e2e8f0;border-radius:8px;padding:1.2rem;background:#fff}
  form label{font-weight:600;font-size:.9rem;display:grid;gap:.35rem}
@@ -37,7 +40,7 @@ const PAGE = `<!doctype html>
 <h1>Maptcha demo</h1>
 <p>Select a challenge type, solve it (allow at least 2 seconds), and submit the form. Verification runs on this server.</p>
 <div class="types" role="group" aria-label="Captcha type">
- ${['math','sequence','code','word','shapes'].map((t,i)=>`<button type="button" data-type="${t}" aria-pressed="${i===0}">${t}</button>`).join('')}
+ ${['math','sequence','code','word','shapes','slider','oddone'].map((t,i)=>`<button type="button" data-type="${t}" aria-pressed="${i===0}">${t}</button>`).join('')}
 </div>
 <form id="demo">
  <label>Email <input type="email" name="email" required placeholder="you@example.com"></label>

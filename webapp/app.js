@@ -30,6 +30,7 @@ const shapeSvg = (name, color) =>
 let currentType = 'math';
 let answer = '';
 let shapeAnswer = '';
+let sliderTolTarget = 0;
 let startedAt = Date.now();
 let timerId = null;
 
@@ -120,29 +121,60 @@ function newChallenge(type = currentType) {
       shapeAnswer = [...selected].sort((a, b) => a - b).join(',');
     }));
     shapeAnswer = '';
+  } else if (type === 'oddone') {
+    const shape = pick(SHAPES);
+    const base = pick(SHAPE_COLORS);
+    const oddColor = pick(SHAPE_COLORS.filter((c) => c !== base));
+    const odd = rnd(0, 8);
+    answer = String(odd);
+    promptEl.textContent = 'Select the tile that is different';
+    inputEl.innerHTML = '<div class="shape-grid" role="group" aria-label="Select the tile that is different">' +
+      Array.from({ length: 9 }, (_, i) => `<button type="button" data-tile="${i}" aria-pressed="false" aria-label="Image ${i + 1}">${shapeSvg(shape, i === odd ? oddColor : base)}</button>`).join('') + '</div>';
+    $$('[data-tile]', inputEl).forEach((btn) => btn.addEventListener('click', () => {
+      $$('[data-tile]', inputEl).forEach((b) => { b.setAttribute('aria-pressed', 'false'); b.classList.remove('is-selected'); });
+      btn.setAttribute('aria-pressed', 'true');
+      btn.classList.add('is-selected');
+      shapeAnswer = btn.dataset.tile;
+    }));
+    shapeAnswer = '';
+  } else if (type === 'slider') {
+    const target = rnd(35, 80);
+    answer = String(target);
+    promptEl.textContent = 'Drag the piece into the dashed frame';
+    const x = Math.round((target / 100) * 356);
+    visualEl.innerHTML = `<div class="maptcha-slider" style="position:relative;width:min(400px,100%)">` +
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 180" width="400" height="180" aria-hidden="true" style="display:block;width:100%;height:auto"><rect width="400" height="180" fill="#e0f2fe"/><circle cx="330" cy="38" r="22" fill="#facc15"/><path d="M0 180 L0 120 Q100 70 200 115 T400 105 L400 180 Z" fill="#86efac"/><rect x="${x}" y="52" width="44" height="76" rx="8" fill="none" stroke="#0f172a" stroke-width="3" stroke-dasharray="7 6"/></svg>` +
+      `<div data-piece style="position:absolute;top:50%;left:0;width:11%;transform:translateY(-50%);pointer-events:none">${shapeSvg(pick(SHAPES), pick(SHAPE_COLORS))}</div></div>`;
+    const piece = visualEl.querySelector('[data-piece]');
+    inputEl.innerHTML = '<input id="play-answer" type="range" min="0" max="100" step="1" value="0" aria-label="Position" style="width:min(400px,90vw);accent-color:#2563eb">';
+    const range = inputEl.querySelector('#play-answer');
+    range.addEventListener('input', () => { piece.style.left = `${range.value}%`; });
+    sliderTolTarget = target;
   }
   startTimer();
 }
 
 function givenAnswer() {
   if (currentType === 'word') return $('input[name="word-pick"]:checked', inputEl)?.value || '';
-  if (currentType === 'shapes') return shapeAnswer;
+  if (currentType === 'shapes' || currentType === 'oddone') return shapeAnswer;
   return ($('#play-answer')?.value || '').trim();
 }
 
 $('#play-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const elapsed = Date.now() - startedAt;
-  if (currentType === 'shapes' && !shapeAnswer) {
+  if ((currentType === 'shapes' || currentType === 'oddone') && !shapeAnswer) {
     resultEl.textContent = 'Select at least one image, then verify.';
     resultEl.className = 'play-result bad';
     return;
   }
   const given = givenAnswer();
   const norm = (s) => (currentType === 'code' ? String(s).toUpperCase().replace(/\s/g, '') : String(s).trim().toLowerCase().replace(/[,\s]/g, ''));
-  const ok = currentType === 'shapes'
-    ? given === answer
-    : given !== '' && norm(given) === norm(answer);
+  const ok = currentType === 'slider'
+    ? given !== '' && Math.abs(Number(given) - sliderTolTarget) <= 4
+    : currentType === 'shapes'
+      ? given === answer
+      : given !== '' && norm(given) === norm(answer);
   // newChallenge() clears the result area, so set the message AFTER issuing.
   if (!ok) {
     newChallenge();
@@ -255,6 +287,11 @@ $('#totp-form')?.addEventListener('submit', async (e) => {
   out.className = 'play-result bad';
 });
 if ($('#totp-secret')) { totpNewSecret(); setInterval(totpTick, 1000); }
+
+// PWA: register the service worker (HTTPS or localhost only; silent otherwise).
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
 
 // Copy buttons
 $$('[data-copy]').forEach((btn) => btn.addEventListener('click', async () => {

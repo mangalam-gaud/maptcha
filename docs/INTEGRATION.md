@@ -125,13 +125,17 @@ parsing (pip install fastapi httpx python-multipart in dev). Run:
 
 JS: `createRedisStore({ client })` from `src/store-redis.js` with your
 `redis`/`ioredis` client, plus `createRedisRateLimiter({ client, limit, windowMs })`
-passed as `{ issueLimiter, verifyLimiter }` for shared limits.
+passed as `{ issueLimiter, verifyLimiter }` for shared limits, and
+`createRedisFailureTracker({ client })` passed as `{ failureTracker }` so
+adaptive PoW escalation is shared too.
 Python: `RedisStore(client)` + `RedisRateLimiter(client, limit, window_s)`
-passed as `issue_limiter=`/`verify_limiter=` (`getdel` required — Redis ≥6.2;
-the store fails closed otherwise). The in-memory store and rate limiters are
-per-process: without Redis, challenges don't survive across instances and
-limits multiply per instance. Client contract is integration-tested against a
-real Redis in CI (`test/redis-live.test.js`, `test/test_redis_live.py`).
+(passed as `issue_limiter=`/`verify_limiter=`) + `RedisFailureTracker(client)`
+(passed as `failure_tracker=`) (`getdel` required — Redis ≥6.2; the store
+fails closed otherwise). The in-memory store and rate limiters are
+per-process: without Redis, challenges don't survive across instances,
+limits multiply per instance, and escalation resets per instance. Client
+contract is integration-tested against a real Redis in CI
+(`test/redis-live.test.js`, `test/test_redis_live.py`).
 
 ## 7. Form side (all stacks, identical contract)
 
@@ -142,7 +146,7 @@ Widget (recommended): `<div data-maptcha data-type="code" data-endpoint="/api/ma
 (`data-attribution="false"` hides it).
 No-JS: server-render `templates/form.html` — call `issue()` during render,
 embed the returned id/prompt/svg/options/tiles, call `verify()` on submit.
-PoW and `shapes` need the JS widget.
+PoW, `shapes`, `slider`, and `oddone` need the JS widget.
 
 ## 8. Options reference
 
@@ -152,7 +156,9 @@ PoW and `shapes` need the JS widget.
 | Min fill | `minFillMs` | `min_fill_s` | 2000 ms / 2 s | Don't exceed ~3 s (accessibility) |
 | Proof-of-work | `powBits` | `pow_bits` | 0 | 12–16 on auth endpoints |
 | IP binding | `bindIp` | `bind_ip` | false | Breaks on mobile IP rotation |
-| Allowed types | `allowedTypes` | `allowed_types` | all five | Restrict per surface |
+| Allowed types | `allowedTypes` | `allowed_types` | all seven | Restrict per surface |
+| Difficulty | `difficulty` on issue / `data-difficulty` | `difficulty=` on issue | `normal` | `low|normal|high` per challenge |
+| Adaptive escalation | `failureTracker` | `failure_tracker=` | in-memory | Inject Redis tracker for shared escalation |
 | Purpose | `purpose` | `purpose` | null (unbound) | Set the same value issue+verify |
 | Shared limiters | `issueLimiter`/`verifyLimiter` | `issue_limiter=`/`verify_limiter=` | in-memory | Inject Redis limiters for multi-instance |
 | Rate limits | `issueLimit`/`verifyLimit` | `issue_limit`/`verify_limit` | 20 / 30 per min/IP | Tune per endpoint sensitivity |
@@ -160,7 +166,10 @@ PoW and `shapes` need the JS widget.
 ## 9. Verify your integration
 
 Success once, replay fails, wrong answer fails *and* consumes, submit <2 s
-fails `too_fast`. Then run this repo's suites:
+fails `too_fast`. Then record the integration in your project's
+`metadata.json` (`"maptcha"` section — template `templates/metadata.json`,
+wizard `node scripts/ask.js --write` merges it, preserving other keys).
+Then run this repo's suites:
 `npm test`, `python test/test_maptcha.py`, `python test/test_totp.py`,
 `python test/test_flask_example.py`, `python test/test_fastapi_example.py`.
 

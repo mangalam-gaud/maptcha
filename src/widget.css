@@ -14,5 +14,10 @@
 .maptcha-grid [data-tile].is-selected { border-color: #2563eb; background: #eff6ff; }
 .maptcha-brand { flex-basis: 100%; margin: .35rem 0 0; font-size: .72rem; color: #64748b; }
 .maptcha-brand a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.maptcha-slider { position: relative; width: min(400px, 100%); }
+.maptcha-slider svg { display: block; width: 100%; height: auto; }
+.maptcha-piece { position: absolute; top: 50%; left: 0; width: 11%; transform: translateY(-50%); pointer-events: none; }
+.maptcha-piece svg { width: 100%; height: auto; }
+.maptcha [data-range] { width: min(400px, 90vw); accent-color: #2563eb; }
 .maptcha-honeypot { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .maptcha * { transition: none; } }

@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Self-hosted CAPTCHA + 2FA. Zero dependencies. No vendor, no tracking.</strong><br>
-  Five captcha types · TOTP two-factor login · any AI agent can install it
+  Seven captcha types · TOTP two-factor login · any AI agent can install it
 </p>
 
 <p align="center">
@@ -32,7 +32,7 @@ two-factor login (TOTP) on the same zero-dependency cores.
 ```bash
 git clone https://github.com/mangalam-gaud/maptcha.git
 cd maptcha
-node examples/demo-server.js   # GUI demo → http://localhost:3000  (all 5 captcha types)
+node examples/demo-server.js   # GUI demo → http://localhost:3000  (all 7 captcha types)
 ```
 
 Setup questionnaire instead? `node scripts/ask.js` asks stack, type,
@@ -87,7 +87,7 @@ Python, Next.js, plain `node:http`, FastAPI: exact steps in the guides below.
 | [`docs/INTEGRATION.md`](docs/INTEGRATION.md) | Step-by-step setup per stack (Express, Next.js, node:http, Flask, FastAPI), widget, Redis, troubleshooting |
 | [`docs/TWO-FACTOR.md`](docs/TWO-FACTOR.md) | 2FA/TOTP: required components, enrollment + login flows, recovery codes, security rules |
 | [`docs/API.md`](docs/API.md) | Wire contract and exact JS/Python function signatures |
-| [`docs/CAPTCHA-TYPES.md`](docs/CAPTCHA-TYPES.md) | The five types compared — pick by surface |
+| [`docs/CAPTCHA-TYPES.md`](docs/CAPTCHA-TYPES.md) | The seven types compared — pick by surface |
 | [`docs/SECURITY.md`](docs/SECURITY.md) | Threat model, honest limits, production checklist |
 | [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) | Measured throughput per type + how to reproduce |
 | [`docs/DEPENDENCIES.md`](docs/DEPENDENCIES.md) | What you install (nothing at runtime) and what stays in your project |

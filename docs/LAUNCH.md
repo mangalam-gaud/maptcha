@@ -14,7 +14,7 @@ Everything below is written and ready to paste. Sequence matters: deploy first
 
 > 1/ reCAPTCHA but self-hosted, zero dependencies, no tracking — and any AI agent can install it into your project in minutes.
 >
-> Meet Maptcha: 5 captcha types + TOTP 2FA, server-side HMAC verification, Node & Python. [attach assets/screenshot.png]
+> Meet Maptcha: 7 captcha types + TOTP 2FA, server-side HMAC verification, Node & Python. [attach assets/screenshot.png]
 >
 > 2/ The interesting part: it's packaged as an Agent Skill. Open Claude Code / Codex / OpenCode, paste one prompt, answer 3 questions (stack, captcha type, 2FA?) — done.
 >
@@ -25,7 +25,7 @@ Everything below is written and ready to paste. Sequence matters: deploy first
 
 I built Maptcha — a self-hosted CAPTCHA + two-factor authentication (TOTP) library with zero runtime dependencies.
 
-Why: paid captchas track your users and cost per solve. Maptcha generates challenges on your own server, stores only an HMAC of the answer, and verifies server-side. Five challenge types (math, sequence, code image, word pick, shape grid), single-use expiring challenges, Redis-ready, Node + Python.
+Why: paid captchas track your users and cost per solve. Maptcha generates challenges on your own server, stores only an HMAC of the answer, and verifies server-side. Seven challenge types (math, sequence, code image, word pick, shape grid, slider, odd-one-out), single-use expiring challenges, Redis-ready, Node + Python.
 
 The new part: it's packaged as an Agent Skill — Claude Code, Codex, OpenCode, Gemini CLI can install it into a project from one prompt.
 
@@ -45,7 +45,7 @@ Honest scope: friction, not proof of humanity. Demo: https://maptcha.netlify.app
 ## dev.to / Hashnode article outline
 
 Title: “I replaced reCAPTCHA with a zero-dependency CAPTCHA that AI agents install themselves”
-Sections: the problem/cost → the 5 types with screenshots → how HMAC single-use verification works → the agent-skill trick (paste prompt, agent asks questions) → 2FA bonus → honest limits → try it links.
+Sections: the problem/cost → the 7 types with screenshots → how HMAC single-use verification works → the agent-skill trick (paste prompt, agent asks questions) → 2FA bonus → honest limits → try it links.
 
 ## Awesome-list PR targets (submit individually, follow each list's CONTRIBUTING)
 

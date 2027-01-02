@@ -16,11 +16,17 @@ import threading
 import time
 
 
-CHALLENGE_TYPES = ["math", "sequence", "code", "word", "shapes"]
+CHALLENGE_TYPES = ["math", "sequence", "code", "word", "shapes", "slider", "oddone"]
+DIFFICULTIES = ["low", "normal", "high"]
 
 
 def _normalize(answer, ctype="math") -> str:
     raw = str(answer or "")
+    if ctype == "slider":
+        try:
+            return str(min(100, max(0, int(raw.strip()))))
+        except ValueError:
+            return ""
     if ctype == "code":
         return "".join(raw.split()).upper()
     if ctype == "shapes":
@@ -52,7 +58,9 @@ CODE_CHARSET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 _COLORS = ['#1f2937', '#7f1d1d', '#14532d', '#1e3a8a', '#713f12']
 
 
-def render_code_svg(code, rng):
+def render_code_svg(code, rng, noise="normal"):
+    _noise = {"low": (3, 25, 1, 5), "normal": (5, 40, 2, 8), "high": (9, 90, 4, 12)}[noise]
+    n_lines, n_dots, n_fg, rot_max = _noise
     scale, gap, pad = 6, 10, 16
     cell_w, cell_h = 5 * scale, 7 * scale
     width = pad * 2 + len(code) * cell_w + (len(code) - 1) * gap
@@ -60,12 +68,12 @@ def render_code_svg(code, rng):
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
            f'viewBox="0 0 {width} {height}" role="img" aria-label="Security code image">',
            f'<rect width="{width}" height="{height}" fill="#f1f5f9"/>']
-    for _ in range(5):
+    for _ in range(n_lines):
         out.append(f'<line x1="0" y1="{rng.randint(0, height)}" x2="{width}" y2="{rng.randint(0, height)}" stroke="#94a3b8" stroke-width="1.5" opacity="0.7"/>')
     for i, ch in enumerate(code):
         x0 = pad + i * (cell_w + gap)
         y0 = pad + rng.randint(-4, 4)
-        rot = rng.randint(-8, 8)
+        rot = rng.randint(-rot_max, rot_max)
         gs = rng.choice([5, 6, 6, 6])
         out.append(f'<g transform="rotate({rot} {x0 + cell_w // 2} {y0 + cell_h // 2})" fill="{rng.choice(_COLORS)}">')
         for y, row in enumerate(_FONT[ch].split('/')):
@@ -73,15 +81,21 @@ def render_code_svg(code, rng):
                 if bit == '1':
                     out.append(f'<rect x="{x0 + x * gs}" y="{y0 + y * gs}" width="{gs - 1}" height="{gs - 1}"/>')
         out.append('</g>')
-    for _ in range(40):
+    for _ in range(n_dots):
         out.append(f'<circle cx="{rng.randint(0, width)}" cy="{rng.randint(0, height)}" r="1.5" fill="#64748b" opacity="0.6"/>')
-    for _ in range(2):
+    for _ in range(n_fg):
         out.append(f'<line x1="0" y1="{rng.randint(0, height)}" x2="{width}" y2="{rng.randint(0, height)}" stroke="#475569" stroke-width="1.2" opacity="0.5"/>')
     return "".join(out) + '</svg>'
 
 
 def _mac(secret: str, challenge_id: str, normalized: str) -> str:
     return hmac.new(secret.encode(), f"{challenge_id}:{normalized}".encode(), hashlib.sha256).hexdigest()
+
+
+def _slider_macs(secret: str, challenge_id: str, target: int, difficulty: str):
+    tol = 2 if difficulty == "high" else 8 if difficulty == "low" else 4
+    return [_mac(secret, challenge_id, f"slider:{p}")
+            for p in range(max(0, target - tol), min(100, target + tol) + 1)]
 
 
 def pow_matches(challenge_id: str, salt: str, nonce, bits: int) -> bool:
@@ -100,24 +114,31 @@ def pow_matches(challenge_id: str, salt: str, nonce, bits: int) -> bool:
     return remaining <= 0
 
 
-def _gen_math(rng):
+def _gen_math(rng, difficulty="normal"):
+    lo, hi = (12, 99) if difficulty == "high" else (2, 19) if difficulty == "low" else (3, 49)
     kind = rng.randint(0, 3)
     if kind == 0:
-        a, b = rng.randint(3, 49), rng.randint(3, 49)
+        a, b = rng.randint(lo, hi), rng.randint(lo, hi)
         return {"prompt": f"{a} + {b} = ?", "answer": str(a + b)}
     if kind == 1:
-        a = rng.randint(10, 99); b = rng.randint(2, a - 1)
+        a = rng.randint(20, 999 if difficulty == "high" else 99); b = rng.randint(2, a - 1)
         return {"prompt": f"{a} \u2212 {b} = ?", "answer": str(a - b)}
     if kind == 2:
-        a, b = rng.randint(3, 15), rng.randint(3, 12)
+        a, b = rng.randint(3, 99 if difficulty == "high" else 15), rng.randint(3, 19 if difficulty == "high" else 12)
         return {"prompt": f"{a} \u00d7 {b} = ?", "answer": str(a * b)}
-    b, ans = rng.randint(3, 12), rng.randint(3, 15)
+    b, ans = rng.randint(3, 19 if difficulty == "high" else 12), rng.randint(3, 49 if difficulty == "high" else 15)
     return {"prompt": f"{b * ans} \u00f7 {b} = ?", "answer": str(ans)}
 
 
-def _gen_sequence(rng):
-    if rng.random() < 0.65:
-        start, step = rng.randint(1, 20), rng.randint(2, 9)
+def _gen_sequence(rng, difficulty="normal"):
+    roll = rng.random()
+    if difficulty == "high" and roll < 0.4:
+        a, b, c = rng.randint(1, 3), rng.randint(1, 9), rng.randint(1, 9)
+        f = lambda n: a * n * n + b * n + c
+        seq = [f(i) for i in range(4)]
+        return {"prompt": f"{', '.join(map(str, seq))}, ?", "answer": str(f(4))}
+    if roll < 0.65:
+        start, step = rng.randint(1, 20), rng.randint(2, 19 if difficulty == "high" else 9)
         seq = [start + i * step for i in range(4)]
         return {"prompt": f"{', '.join(map(str, seq))}, ?", "answer": str(start + 4 * step)}
     start, factor = rng.randint(1, 5), rng.choice([2, 3])
@@ -125,9 +146,11 @@ def _gen_sequence(rng):
     return {"prompt": f"{', '.join(map(str, seq))}, ?", "answer": str(start * factor ** 4)}
 
 
-def _gen_code(rng):
-    code = "".join(rng.choice(CODE_CHARSET) for _ in range(5))
-    return {"prompt": "Type the characters shown in the image", "answer": code, "svg": render_code_svg(code, rng)}
+def _gen_code(rng, difficulty="normal"):
+    length = 6 if difficulty == "high" else 4 if difficulty == "low" else 5
+    code = "".join(rng.choice(CODE_CHARSET) for _ in range(length))
+    return {"prompt": "Type the characters shown in the image", "answer": code,
+            "svg": render_code_svg(code, rng, noise=difficulty)}
 
 
 WORD_SETS = [
@@ -150,7 +173,7 @@ WORD_SETS = [
 ]
 
 
-def _gen_word(rng):
+def _gen_word(rng, difficulty="normal"):
     s = rng.choice(WORD_SETS)
     opts = list(s["options"]); rng.shuffle(opts)
     return {"prompt": s["clue"], "answer": s["answer"], "options": opts}
@@ -168,7 +191,18 @@ _PATHS = {
 }
 
 
-def shape_svg(name, color, rng=None):
+def shape_svg(name, color, rng=None, plain=False):
+    if plain:
+        bodies = {
+            "circle": '<ellipse cx="32" cy="32" rx="22" ry="22"/>',
+            "square": '<rect x="12" y="12" width="40" height="40" rx="4"/>',
+            "triangle": '<polygon points="32,8 58,54 6,54"/>',
+            "diamond": '<polygon points="32,6 56,32 32,58 8,32"/>',
+            "star": '<polygon points="32,8 39,25 57,25 43,36 48,54 32,43 16,54 21,36 7,25 25,25"/>',
+            "heart": _PATHS["heart"],
+        }
+        return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="56" height="56" '
+                f'fill="{color}" aria-hidden="true">{bodies[name]}</svg>')
     # Per-tile jitter mirrors src/challenges.js (rotation/scale/vertex noise).
     import math as _math
     rng = rng or random.SystemRandom()
@@ -200,25 +234,58 @@ def shape_svg(name, color, rng=None):
             f'<g transform="rotate({rot} 32 32) scale({scale}) translate({off} {off})">{body}</g></svg>')
 
 
-def _gen_shapes(rng):
+def _gen_shapes(rng, difficulty="normal"):
+    grid = 4 if difficulty == "high" else 3
+    total = grid * grid
     target = rng.choice(SHAPES)
     others = [s for s in SHAPES if s != target]
-    tiles = [{"shape": rng.choice(others), "target": False} for _ in range(9)]
-    spots = rng.sample(range(9), rng.randint(2, 4))
+    tiles = [{"shape": rng.choice(others), "target": False} for _ in range(total)]
+    lo, hi = (4, 6) if difficulty == "high" else (2, 3) if difficulty == "low" else (2, 4)
+    spots = rng.sample(range(total), rng.randint(lo, hi))
     for i in spots:
         tiles[i] = {"shape": target, "target": True}
     answer = ",".join(str(i) for i, t in enumerate(tiles) if t["target"])
-    return {"prompt": f"Select all {target}s", "answer": answer,
+    return {"prompt": f"Select all {target}s", "answer": answer, "grid": grid,
             "tiles": [{"svg": shape_svg(t["shape"], rng.choice(_SHAPE_COLORS), rng)} for t in tiles]}
 
 
-_GENERATORS = {"math": _gen_math, "sequence": _gen_sequence, "code": _gen_code, "word": _gen_word, "shapes": _gen_shapes}
+def _gen_slider(rng, difficulty="normal"):
+    target = rng.randint(35, 80)
+    tolerance = 2 if difficulty == "high" else 8 if difficulty == "low" else 4
+    piece = rng.choice(SHAPES)
+    color = rng.choice(_SHAPE_COLORS)
+    x = round((target / 100) * 356)
+    bg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 180" width="400" height="180" aria-hidden="true">'
+          '<rect width="400" height="180" fill="#e0f2fe"/>'
+          '<circle cx="330" cy="38" r="22" fill="#facc15"/>'
+          '<path d="M0 180 L0 120 Q100 70 200 115 T400 105 L400 180 Z" fill="#86efac"/>'
+          f'<rect x="{x}" y="52" width="44" height="76" rx="8" fill="none" stroke="#0f172a" stroke-width="3" stroke-dasharray="7 6"/></svg>')
+    return {"prompt": "Drag the piece into the dashed frame", "answer": str(target),
+            # tolerance deliberately omitted from the public payload; the
+            # server record derives it from difficulty (see Maptcha.issue).
+            "slider": {"startPct": 0, "bgSvg": bg,
+                       "pieceSvg": shape_svg(piece, color, rng, plain=True)}}
 
 
-def generate_challenge(ctype="math", rng=None):
+def _gen_oddone(rng, difficulty="normal"):
+    grid = 4 if difficulty == "high" else 3
+    total = grid * grid
+    shape = rng.choice(SHAPES)
+    base = rng.choice(_SHAPE_COLORS)
+    odd_color = rng.choice([c for c in _SHAPE_COLORS if c != base])
+    odd = rng.randint(0, total - 1)
+    tiles = [{"svg": shape_svg(shape, odd_color if i == odd else base, rng, plain=True)} for i in range(total)]
+    return {"prompt": "Select the tile that is different", "answer": str(odd), "grid": grid, "tiles": tiles}
+
+
+_GENERATORS = {"math": _gen_math, "sequence": _gen_sequence, "code": _gen_code, "word": _gen_word,
+               "shapes": _gen_shapes, "slider": _gen_slider, "oddone": _gen_oddone}
+
+
+def generate_challenge(ctype="math", rng=None, difficulty="normal"):
     rng = rng or random.SystemRandom()
     gen = _GENERATORS.get(ctype, _gen_math)
-    return {"type": ctype if ctype in _GENERATORS else "math", **gen(rng)}
+    return {"type": ctype if ctype in _GENERATORS else "math", "difficulty": difficulty, **gen(rng, difficulty)}
 
 
 class MemoryStore:
@@ -279,6 +346,30 @@ class RedisRateLimiter:
         return count <= self.limit
 
 
+class RedisFailureTracker:
+    """Shared adaptive-escalation tracker over Redis (atomic INCR+PEXPIRE).
+    Pass as failure_tracker= to Maptcha for multi-instance escalation."""
+
+    def __init__(self, client, window_s=600, key_prefix="maptcha:fail:"):
+        self.client, self.window_s, self.key_prefix = client, window_s, key_prefix
+
+    def count(self, ip):
+        if not ip:
+            return 0
+        v = self.client.get(f"{self.key_prefix}{ip}")
+        return int(v) if v else 0
+
+    def record(self, ip):
+        if not ip:
+            return
+        script = "local c=redis.call('INCR',KEYS[1]); if c==1 then redis.call('PEXPIRE',KEYS[1],ARGV[1]); end; return c"
+        self.client.eval(script, 1, f"{self.key_prefix}{ip}", int(self.window_s * 1000))
+
+    def reset(self, ip):
+        if ip:
+            self.client.delete(f"{self.key_prefix}{ip}")
+
+
 class _RateLimiter:
     def __init__(self, limit, window_s):
         self.limit, self.window_s = limit, window_s
@@ -299,7 +390,7 @@ class Maptcha:
     def __init__(self, secret=None, store=None, ttl_s=300, min_fill_s=2.0,
                  pow_bits=0, bind_ip=False, issue_limit=20, verify_limit=30,
                  window_s=60, rng=None, clock=time.time, allowed_types=None,
-                 issue_limiter=None, verify_limiter=None):
+                 issue_limiter=None, verify_limiter=None, failure_tracker=None):
         self.secret = secret if secret is not None else os.environ.get("MAPTCHA_SECRET", "")
         if len(self.secret) < 32:
             raise ValueError("MAPTCHA_SECRET must be set and at least 32 characters")
@@ -318,36 +409,73 @@ class Maptcha:
         self._rng = rng or random.SystemRandom()
         self._issue_lim = issue_limiter or _RateLimiter(issue_limit, window_s)
         self._verify_lim = verify_limiter or _RateLimiter(verify_limit, window_s)
+        self._failures = {}
+        self._failure_tracker = failure_tracker
 
     def _ip_mac(self, ip) -> str:
         return hmac.new(self.secret.encode(), f"ip:{ip or ''}".encode(), hashlib.sha256).hexdigest()
 
-    def issue(self, ip=None, ctype="math", purpose=None):
+    def _fail_count(self, ip):
+        if self._failure_tracker is not None:
+            return self._failure_tracker.count(ip)
+        entry = self._failures.get(ip) if ip else None
+        if entry is None or entry[1] <= self._clock():
+            self._failures.pop(ip, None)
+            return 0
+        return entry[0]
+
+    def _record_failure(self, ip):
+        if not ip:
+            return
+        if self._failure_tracker is not None:
+            self._failure_tracker.record(ip)
+            return
+        now = self._clock()
+        entry = self._failures.get(ip)
+        if entry is None or entry[1] <= now:
+            self._failures[ip] = [1, now + 600]
+        else:
+            entry[0] += 1
+
+    def _reset_failure(self, ip):
+        if not ip:
+            return
+        if self._failure_tracker is not None:
+            self._failure_tracker.reset(ip)
+            return
+        self._failures.pop(ip, None)
+
+    def issue(self, ip=None, ctype="math", purpose=None, difficulty="normal"):
         if ctype not in self.allowed_types:
             return {"ok": False, "reason": "type_not_allowed"}
+        if difficulty not in DIFFICULTIES:
+            return {"ok": False, "reason": "invalid_difficulty"}
         if ip and not self._issue_lim.check(f"issue:{ip}"):
             return {"ok": False, "reason": "rate_limited"}
         cid = secrets.token_hex(16)
         now = self._clock()
-        generated = generate_challenge(ctype, self._rng)
+        generated = generate_challenge(ctype, self._rng, difficulty)
         answer = generated.pop("answer")  # never leaves the server
-        pow_salt = secrets.token_hex(8) if self.pow_bits > 0 else None
+        eff_pow = min(self.pow_bits + self._fail_count(ip), self.pow_bits + 8) if self.pow_bits > 0 else 0
+        pow_salt = secrets.token_hex(8) if eff_pow > 0 else None
         record = {
             "type": generated["type"],
+            "difficulty": difficulty,
             "purpose": purpose or None,
             "answer_mac": _mac(self.secret, cid, _normalize(answer, generated["type"])),
             "issued_at": now,
             "expires_at": now + self.ttl_s,
             "ip_mac": self._ip_mac(ip) if self.bind_ip else None,
             "pow_salt": pow_salt,
-            "pow_bits": self.pow_bits,
+            "pow_bits": eff_pow,
+            "slider_macs": _slider_macs(self.secret, cid, int(answer), difficulty) if generated["type"] == "slider" else None,
         }
         self.store.set(cid, record)
         return {
             "ok": True, "challenge_id": cid, **generated,
             "question": generated["prompt"],
             "issued_at": now, "expires_at": record["expires_at"],
-            "pow": {"salt": pow_salt, "bits": self.pow_bits} if pow_salt else None,
+            "pow": {"salt": pow_salt, "bits": eff_pow} if pow_salt else None,
         }
 
     def verify(self, challenge_id, answer, ip=None, pow_nonce=None, purpose=None):
@@ -358,20 +486,40 @@ class Maptcha:
         record = self.store.consume(challenge_id)  # consume first: single-use
         if record is None:
             return {"ok": False, "reason": "not_found"}
+        def fail(reason):
+            self._record_failure(ip)
+            return {"ok": False, "reason": reason}
+
         now = self._clock()
         if now > record["expires_at"]:
-            return {"ok": False, "reason": "expired"}
+            return fail("expired")
         if record.get("purpose") and record["purpose"] != purpose:
-            return {"ok": False, "reason": "purpose_mismatch"}
+            return fail("purpose_mismatch")
         if record["ip_mac"] and not hmac.compare_digest(self._ip_mac(ip), record["ip_mac"]):
-            return {"ok": False, "reason": "ip_mismatch"}
+            return fail("ip_mismatch")
         if now - record["issued_at"] < self.min_fill_s:
-            return {"ok": False, "reason": "too_fast"}
+            return fail("too_fast")
         if record["pow_salt"] and not pow_matches(
             challenge_id, record["pow_salt"], str(pow_nonce), record["pow_bits"]
         ):
-            return {"ok": False, "reason": "pow_failed"}
+            return fail("pow_failed")
+        if record.get("type", "math") == "slider":
+            try:
+                given_pos = int(_normalize(answer, "slider"))
+            except (TypeError, ValueError):
+                return fail("wrong_answer")
+            # Constant-work membership check over the stored HMAC set:
+            # the target/tolerance are never persisted in plaintext.
+            given_mac = _mac(self.secret, challenge_id, f"slider:{given_pos}")
+            accepted = False
+            for stored in record.get("slider_macs") or []:
+                accepted = hmac.compare_digest(given_mac, stored) or accepted
+            if not accepted:
+                return fail("wrong_answer")
+            self._reset_failure(ip)
+            return {"ok": True}
         given = _mac(self.secret, challenge_id, _normalize(answer, record.get("type", "math")))
         if not hmac.compare_digest(given, record["answer_mac"]):
-            return {"ok": False, "reason": "wrong_answer"}
+            return fail("wrong_answer")
+        self._reset_failure(ip)
         return {"ok": True}

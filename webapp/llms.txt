@@ -16,7 +16,7 @@
 - [README](https://github.com/mangalam-gaud/maptcha#readme): overview, quick start, per-agent install commands
 - [SKILL.md](https://github.com/mangalam-gaud/maptcha/blob/main/SKILL.md): the Agent Skill — instructions for any AI agent to install Maptcha
 - [PROMPT.md](https://github.com/mangalam-gaud/maptcha/blob/main/PROMPT.md): copy-paste prompt that makes an AI ask setup questions first
-- [Captcha types](https://github.com/mangalam-gaud/maptcha/blob/main/docs/CAPTCHA-TYPES.md): comparison of the five types
+- [Captcha types](https://github.com/mangalam-gaud/maptcha/blob/main/docs/CAPTCHA-TYPES.md): comparison of the seven types
 - [Security model](https://github.com/mangalam-gaud/maptcha/blob/main/docs/SECURITY.md): threat model, per-type weaknesses, production checklist
 - [API contract](https://github.com/mangalam-gaud/maptcha/blob/main/docs/API.md): challenge/verify endpoints and fields
 - [Integration guide](https://github.com/mangalam-gaud/maptcha/blob/main/docs/INTEGRATION.md)

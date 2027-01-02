@@ -16,7 +16,7 @@ export function maptchaRoutes(captcha, { trustProxyIp = false, purpose = null } 
 
     r.post('/challenge', async (req, res) => {
       res.set('cache-control', 'no-store');
-      const result = await captcha.issue({ ip: clientIp(req, trustProxyIp), type: req.body?.type || 'math', purpose });
+      const result = await captcha.issue({ ip: clientIp(req, trustProxyIp), type: req.body?.type || 'math', purpose, difficulty: req.body?.difficulty || 'normal' });
       if (!result.ok) return res.status(result.reason === 'rate_limited' ? 429 : 400).json({ ok: false, reason: result.reason });
       res.json({
         ok: true,

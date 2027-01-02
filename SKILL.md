@@ -20,9 +20,10 @@ server**; the browser never receives it.
 ## Step 0 — Ask the user (never silently pick)
 
 Ask, in one message: (1) stack already in the project, (2) captcha type(s):
-`math | sequence | code | word | shapes` (see `docs/CAPTCHA-TYPES.md`),
-(3) proof-of-work bits (0=off; 12–16 for login/signup/reset), (4) IP binding
-on/off, (5) single-instance or multi-instance, (6) also add 2FA TOTP?
+`math | sequence | code | word | shapes | slider | oddone` (see `docs/CAPTCHA-TYPES.md`),
+plus difficulty tier (`low|normal|high`), (3) proof-of-work bits (0=off; 12–16
+for login/signup/reset), (4) IP binding on/off, (5) single-instance or
+multi-instance, (6) also add 2FA TOTP?
 Copy-paste prompt: `PROMPT.md`. Terminal wizard: `node scripts/ask.js`.
 
 ## Step 1 — Read, in this order
@@ -63,7 +64,9 @@ package is the *project's*, not bundled here.
 | Proof-of-work bits | `powBits` (default 0) | `pow_bits` (default 0) | — |
 | IP binding | `bindIp` (default false) | `bind_ip` (default false) | — |
 | Purpose binding | `purpose` on issue/verify + adapters | `purpose=` on issue/verify | — |
-| 2FA encryption key | `encryptTotpSecret(secret, key)` | Fernet/KMS (your dep) | `TOTP_ENCRYPTION_KEY` |
+| Difficulty tier | `difficulty` on issue / `data-difficulty` | `difficulty=` on issue | — |
+| Adaptive escalation tracker | `failureTracker` (e.g. `createRedisFailureTracker`) | `failure_tracker=` (e.g. `RedisFailureTracker`) | — |
+| 2FA encryption key | `encryptTotpSecret(secret, key)` | `encrypt_totp_secret(secret, fernet_key)` | `TOTP_ENCRYPTION_KEY` |
 
 Generation of `MAPTCHA_SECRET`: `openssl rand -hex 32` or
 `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
@@ -72,12 +75,14 @@ commit, never ship to the browser.
 
 ## Step 4 — Exact APIs (the only ones that exist)
 
-Captcha core (JS): `captcha.issue({ ip, type, purpose })` →
-`{ ok, challengeId, type, prompt, question, issuedAt, expiresAt, pow }`
-(+ `svg` for code, `options` for word, `tiles` for shapes; **never** `answer`).
+Captcha core (JS): `captcha.issue({ ip, type, purpose, difficulty })` →
+`{ ok, challengeId, type, difficulty, prompt, question, issuedAt, expiresAt, pow }`
+(+ `svg` for code, `options` for word, `grid`+`tiles` for shapes/oddone,
+`slider:{startPct,bgSvg,pieceSvg}` for slider; **never** `answer`, slider
+target, or slider tolerance).
 `captcha.verify({ challengeId, answer, ip, powNonce, purpose })` →
 `{ ok: true }` | `{ ok: false, reason }`.
-Python mirror: `captcha.issue(ip=, ctype=, purpose=)`,
+Python mirror: `captcha.issue(ip=, ctype=, purpose=, difficulty=)`,
 `captcha.verify(challenge_id, answer, ip=, pow_nonce=, purpose=)`.
 
 2FA core: JS `generateTotpSecret()`, `buildOtpAuthUri({secret, account, issuer})`,
@@ -85,13 +90,13 @@ Python mirror: `captcha.issue(ip=, ctype=, purpose=)`,
 → `{ ok, step }`, `generateRecoveryCodes(n)`, `hashRecoveryCode(code)`,
 `verifyRecoveryCode(code, hashes)`, `encryptTotpSecret(secret, key)`,
 `decryptTotpSecret(payload, key)`. Python: `totp.py` equivalents
-(`generate_totp_secret`, `build_otpauth_uri`, `verify_totp`, …; no encryption
-helper — use Fernet/KMS).
+(`generate_totp_secret`, `build_otpauth_uri`, `verify_totp`, …,
+`encrypt_totp_secret(secret, fernet_key)` via lazy `cryptography` import).
 Full signatures + wire format: `docs/API.md`, `docs/TWO-FACTOR.md`.
 
 ## Step 5 — Routes and widget (exact contract)
 
-Endpoints: `POST /api/maptcha/challenge` (body `{type}`, `Cache-Control: no-store`)
+Endpoints: `POST /api/maptcha/challenge` (body `{type, difficulty}`, `Cache-Control: no-store`)
 and `POST /api/maptcha/verify`. On protected routes, verify **first**, reject
 on `ok: false`, then run business logic. Every verify attempt consumes the
 challenge — clients fetch a fresh one per attempt.
@@ -104,19 +109,27 @@ disabled only via `data-attribution="false"`.
 
 Serve `src/widget.js` + `src/widget.css` as static assets in the target
 project (Express: `express.static`; Next: `public/`; Flask: `static/`;
-plain node: read+serve). HTML: `<div data-maptcha data-type="code" data-endpoint="/api/maptcha">`.
+plain node: read+serve). HTML: `<div data-maptcha data-type="code" data-difficulty="normal" data-endpoint="/api/maptcha">`.
+Visual-only types (code/shapes/slider/oddone) automatically offer the math
+fallback button — keep it; it is the WCAG alternative modality.
 
 No-JS flow: server calls `issue()` while rendering the form, embeds
 `challengeId` + `prompt` (+ `svg`/`options`/`tiles` markup) as hidden/visible
-fields, and calls `verify()` on submit. Proof-of-work and the shapes grid
-require the JS widget.
+fields, and calls `verify()` on submit. Proof-of-work, `shapes`, `slider`,
+and `oddone` require the JS widget.
+
+After wiring, record the integration in the target project's `metadata.json`
+under a top-level `"maptcha"` key (template: `templates/metadata.json`;
+wizard: `node scripts/ask.js --write` merges it, preserving other keys):
+version, source URL, types/difficulty/powBits/purpose/bindIp/endpoints,
+2FA enabled + encryption env var name. Never put secrets in it.
 
 ## Step 6 — Error reasons mean exactly this
 
 `invalid` (malformed id) · `not_found` (unknown/consumed) · `expired` ·
 `wrong_answer` · `too_fast` (< minFillMs) · `ip_mismatch` (bindIp) ·
 `purpose_mismatch` · `pow_failed` · `rate_limited` · `honeypot` ·
-`type_not_allowed` (issue-time). 2FA verify reasons: `invalid_format` ·
+`type_not_allowed` · `invalid_difficulty` (issue-time). 2FA verify reasons: `invalid_format` ·
 `wrong_code` · `replayed`. Handle by fetching a fresh challenge / re-prompting;
 never retry the same challenge id expecting success.
 
